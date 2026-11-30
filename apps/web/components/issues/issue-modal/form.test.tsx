@@ -220,3 +220,15 @@ it("preserves new drafts and tolerates equivalent reset property arrays", () => 
   rerender(view({ name: "Explicit reset" }, ["changed"]));
   expect((screen.getByLabelText("name") as HTMLInputElement).value).toBe("Explicit reset");
 });
+it("applies asynchronously fetched description when duplicating an issue via sourceIssueId", () => {
+  const duplicateBase = {
+    sourceIssueId: "src-1",
+    project_id: "p",
+    name: "Original (Copy)",
+    description_html: undefined,
+  } as Partial<TIssue>;
+  const { rerender } = render(view(duplicateBase));
+  expect((screen.getByLabelText("description") as HTMLTextAreaElement).value).toBe("");
+  rerender(view({ ...duplicateBase, description_html: "<p>Copied body</p>" }));
+  expect((screen.getByLabelText("description") as HTMLTextAreaElement).value).toBe("<p>Copied body</p>");
+});

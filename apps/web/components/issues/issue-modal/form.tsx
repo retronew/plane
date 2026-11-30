@@ -682,9 +682,11 @@ export const IssueFormRoot = observer(function IssueFormRoot(props: IssueFormPro
   const previousData = useRef(data);
   const previousResetProperties = useRef(dataResetProperties);
   useEffect(() => {
-    const identityChanged = previousData.current?.id !== data?.id;
+    const currentIdentity = data?.id ?? data?.sourceIssueId;
+    const previousIdentity = previousData.current?.id ?? previousData.current?.sourceIssueId;
+    const identityChanged = previousIdentity !== currentIdentity;
     const explicitReset = !isEqual(previousResetProperties.current, dataResetProperties);
-    const remoteChanged = Boolean(data?.id) && !isEqual(previousData.current, data);
+    const remoteChanged = Boolean(currentIdentity) && !isEqual(previousData.current, data);
     previousData.current = data;
     previousResetProperties.current = dataResetProperties;
     if (!identityChanged && !explicitReset && !remoteChanged) return;
