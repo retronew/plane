@@ -5,6 +5,19 @@ import { cn } from "@plane/utils";
 import styles from "./animated-underline-tabs.module.css";
 
 const previousValues = new Map<string, unknown>();
+const DEFAULT_TABS_DURATION_MS = 240;
+const DEFAULT_TABS_EASING = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+/** Parse a CSS `<time>` value (`240ms` or minified `.24s`) into milliseconds for WAAPI. */
+export function parseCssDurationMs(raw: string, fallback = DEFAULT_TABS_DURATION_MS): number {
+  const value = raw.trim().toLowerCase();
+  if (!value) return fallback;
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+  if (value.endsWith("ms")) return parsed;
+  if (value.endsWith("s")) return parsed * 1000;
+  return parsed;
+}
 type Props = Omit<ComponentProps<typeof Tabs>, "variant"> & {
   className?: string;
   motionKey?: string;
@@ -69,8 +82,8 @@ export function AnimatedUnderlineTabs({
       resize.observe(list);
       resize.observe(to);
       animation = indicator.animate([geometry(fromBar), geometry(toBar)], {
-        duration: parseFloat(style.getPropertyValue("--tabs-duration")),
-        easing: style.getPropertyValue("--tabs-easing").trim(),
+        duration: parseCssDurationMs(style.getPropertyValue("--tabs-duration")),
+        easing: style.getPropertyValue("--tabs-easing").trim() || DEFAULT_TABS_EASING,
       });
     });
     return () => {
