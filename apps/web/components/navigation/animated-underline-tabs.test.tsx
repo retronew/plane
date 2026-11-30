@@ -3,7 +3,7 @@ import { render, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TabsList } from "@makeplane/propel/components/tabs";
-import { AnimatedUnderlineTabs } from "./animated-underline-tabs";
+import { AnimatedUnderlineTabs, parseCssDurationMs } from "./animated-underline-tabs";
 import { UnderlineTabLink } from "./underline-tab-link";
 
 vi.hoisted(() => {
@@ -103,4 +103,37 @@ it("pins the measured destination so native indicator updates cannot trigger a s
   resizeHandlers.forEach((callback) => callback());
   expect(indicator.style.left).toBe("80px");
   expect(animate).toHaveBeenCalledOnce();
+});
+it("parses minified CSS seconds durations into milliseconds for WAAPI", async () => {
+  expect(parseCssDurationMs(".24s")).toBe(240);
+  expect(parseCssDurationMs("0.24s")).toBe(240);
+  expect(parseCssDurationMs("240ms")).toBe(240);
+  expect(parseCssDurationMs("0s")).toBe(0);
+  expect(parseCssDurationMs("")).toBe(240);
+
+  const originalGetComputedStyle = window.getComputedStyle;
+  vi.spyOn(window, "getComputedStyle").mockImplementation((el) => {
+    const computed = originalGetComputedStyle(el);
+    return new Proxy(computed, {
+      get(target, prop) {
+        if (prop === "getPropertyValue") {
+          return (name: string) => {
+            if (name === "--tabs-duration") return ".24s";
+            if (name === "--tabs-easing") return "cubic-bezier(.2, .8, .2, 1)";
+            return target.getPropertyValue(name);
+          };
+        }
+        return Reflect.get(target, prop, target);
+      },
+    });
+  });
+
+  const first = render(<Fixture scope="minified-duration" value="first" />);
+  first.unmount();
+  render(<Fixture scope="minified-duration" value="second" />);
+  await waitFor(() => expect(animate).toHaveBeenCalledOnce());
+  expect(animate.mock.calls[0][1]).toEqual({
+    duration: 240,
+    easing: "cubic-bezier(.2, .8, .2, 1)",
+  });
 });
