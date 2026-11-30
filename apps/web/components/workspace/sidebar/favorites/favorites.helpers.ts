@@ -28,11 +28,11 @@ export const getInstructionFromPayload = (
 ): InstructionType | undefined => {
   const dropTargetData = dropTarget?.data as TargetData;
   const sourceData = source?.data as TargetData;
-  const allDropTargets = location?.current?.dropTargets;
+  const allDropTargets = (location?.current?.dropTargets ?? []).filter((target) => Boolean(target?.data?.id));
 
   // if all the dropTargets are greater than 1 meaning the source is being dragged on a group and its child at the same time
   // and also if the dropTarget in question is also a group then, it should be a child of the current Droptarget
-  if (allDropTargets?.length > 1 && dropTargetData?.isGroup) return "make-child";
+  if (allDropTargets.length > 1 && dropTargetData?.isGroup) return "make-child";
 
   if (!dropTargetData || !sourceData) return undefined;
 

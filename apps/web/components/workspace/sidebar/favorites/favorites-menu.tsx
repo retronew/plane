@@ -67,10 +67,14 @@ export const SidebarFavoritesMenu = observer(function SidebarFavoritesMenu() {
 
   const handleDrop = (self: DropTargetRecord, source: ElementDragPayload, location: DragLocationHistory) => {
     const isFolder = self.data?.isGroup;
-    const dropTargets = location?.current?.dropTargets ?? [];
+    const dropTargets = (location?.current?.dropTargets ?? []).filter((target: DropTargetRecord) =>
+      Boolean(target?.data?.id)
+    );
     if (!dropTargets || dropTargets.length <= 0) return;
     const dropTarget =
-      dropTargets.length > 1 ? dropTargets.find((target: DropTargetRecord) => target?.data?.isChild) : dropTargets[0];
+      dropTargets.length > 1
+        ? (dropTargets.find((target: DropTargetRecord) => target?.data?.isChild) ?? dropTargets[0])
+        : dropTargets[0];
 
     const dropTargetData = dropTarget?.data as TargetData;
 
