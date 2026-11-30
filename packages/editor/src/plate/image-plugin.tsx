@@ -1,4 +1,13 @@
-import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  createElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { IconButton } from "@makeplane/propel/components/icon-button";
 import { AlignLeftIcon, AlignCenterIcon, AlignRightIcon, ExpandIcon, Trash2Icon } from "lucide-react";
 import { DndPlugin, useDraggable } from "@platejs/dnd";
@@ -169,6 +178,26 @@ export const SandboxImageElement = withHOC(ResizableProvider, function SandboxIm
     };
   }, [editor, readOnly, refs.floating]);
   const src = useAssetUrl(assets, image.src);
+  const imageNodeRef = useRef<HTMLImageElement | null>(null);
+  const { setReference } = refs;
+  // Keep the DOM ref identity stable across re-renders; an inline ref would detach (null)
+  // and reattach (node) on every render, re-invoking Floating UI's setReference in a React #185 loop.
+  const setImageRef = useCallback(
+    (node: HTMLImageElement | null) => {
+      imageNodeRef.current = node;
+      setReference(node);
+    },
+    [setReference]
+  );
+  useEffect(() => {
+    if (!draggable) return;
+    const node = imageNodeRef.current;
+    if (!node) return;
+    handleRef?.(node);
+    return () => {
+      handleRef?.(null);
+    };
+  }, [draggable, handleRef, src]);
   const preview = () => {
     const images = collectDocumentImages(editor.children, assets);
     const path = editor.api.findPath(element)?.join(".");
@@ -217,10 +246,7 @@ export const SandboxImageElement = withHOC(ResizableProvider, function SandboxIm
               }}
             >
               <img
-                ref={(node) => {
-                  refs.setReference(node);
-                  if (draggable) handleRef(node);
-                }}
+                ref={setImageRef}
                 src={src}
                 alt={image.alt ?? ""}
                 title={image.title}
