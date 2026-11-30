@@ -38,7 +38,43 @@ NOISE_FIELDS = {
 }
 
 
-def markdown_to_html(text: str | None) -> str:
+def _restore_asset_images(soup, validate_assets=None) -> None:
+    """Turn ``![alt](asset:<uuid>)`` back into Plane's ``<image-component>`` node."""
+    asset_nodes = []
+    for node in soup.find_all("img"):
+        src = (node.get("src") or "").strip()
+        if not src.startswith(ASSET_PREFIX):
+            continue
+        raw_id = src[len(ASSET_PREFIX) :].strip()
+        asset_nodes.append((node, raw_id, as_uuid(raw_id)))
+    if not asset_nodes:
+        return
+    if validate_assets is not None:
+        validate_assets([(raw_id, asset_id) for _, raw_id, asset_id in asset_nodes])
+    for node, _, asset_id in asset_nodes:
+        if not asset_id:
+            continue
+        attrs = {
+            "src": asset_id,
+            "width": "35%",
+            "height": "auto",
+            "alignment": "left",
+            "status": "uploaded",
+        }
+        alt = (node.get("alt") or "").strip()
+        if alt:
+            attrs["alt"] = alt
+        component = soup.new_tag("image-component", attrs=attrs)
+        parent = node.parent
+        if parent and parent.name == "p" and all(
+            child is node or (isinstance(child, str) and not child.strip()) for child in parent.contents
+        ):
+            parent.replace_with(component)
+        else:
+            node.replace_with(component)
+
+
+def markdown_to_html(text: str | None, validate_assets=None) -> str:
     if not text:
         return "<p></p>"
     html = markdown_lib.markdown(text, extensions=["extra", "sane_lists"])
@@ -56,6 +92,7 @@ def markdown_to_html(text: str | None) -> str:
         item["data-checked"] = str(match.group(1).lower() == "x").lower()
         if item.parent.name == "ul":
             item.parent["data-type"] = "taskList"
+    _restore_asset_images(soup, validate_assets=validate_assets)
     return str(soup)
 
 

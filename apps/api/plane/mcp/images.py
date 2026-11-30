@@ -167,6 +167,28 @@ def _load(storage, asset, budget) -> tuple[bytes | None, str | None, str | None]
     return data, media_type, None
 
 
+def validate_project_image_assets(ctx, project_id, refs: list[tuple[str, str | None]]) -> None:
+    """Ensure every ``asset:<id>`` referenced in Markdown exists as an uploaded asset in the same project."""
+    invalid = [raw_id or "(空)" for raw_id, asset_id in refs if not asset_id]
+    if invalid:
+        raise ToolError(f"无效的图片资产 ID：{', '.join(invalid)}。内容未修改。")
+    unique_ids = list(dict.fromkeys(asset_id for _, asset_id in refs if asset_id))
+    found = {
+        str(pk)
+        for pk in FileAsset.objects.filter(
+            id__in=unique_ids,
+            workspace__slug=ctx.slug,
+            project_id=project_id,
+            entity_type__in=READABLE_TYPES,
+            is_uploaded=True,
+            is_deleted=False,
+        ).values_list("id", flat=True)
+    }
+    missing = [asset_id for asset_id in unique_ids if asset_id not in found]
+    if missing:
+        raise ToolError(f"图片资产不存在或不属于当前项目：{', '.join(missing)}。内容未修改。")
+
+
 def work_item_images(ctx, args):
     project_id, work_item_id = ctx.work_item(args.get("work_item"))
     refs = collect_images(ctx, project_id, work_item_id)

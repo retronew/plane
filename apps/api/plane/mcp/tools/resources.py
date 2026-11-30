@@ -10,7 +10,7 @@ import logging
 
 # Module imports
 from plane.mcp.formatting import compact, markdown_to_html
-from plane.mcp.images import MAX_IMAGES, work_item_images
+from plane.mcp.images import MAX_IMAGES, validate_project_image_assets, work_item_images
 from plane.mcp.tools.base import (
     P_CURSOR,
     P_DATE,
@@ -351,10 +351,17 @@ WORK_ITEM_FIELDS = {
 }
 
 
+def _project_markdown_to_html(ctx, project_id, text):
+    return markdown_to_html(
+        text,
+        validate_assets=lambda refs: validate_project_image_assets(ctx, project_id, refs),
+    )
+
+
 def _work_item_body(ctx, project_id, args):
     body = pick(args, "name", "priority", "start_date", "target_date")
     if "description" in args:
-        body["description_html"] = markdown_to_html(args["description"])
+        body["description_html"] = _project_markdown_to_html(ctx, project_id, args["description"])
     if args.get("state"):
         body["state"] = ctx.state_id(project_id, args["state"])
     if "assignees" in args:
@@ -502,6 +509,20 @@ def _update_work_item(ctx, args):
         raise ToolError("没有要修改的字段。")
     ctx.api("PATCH", f"projects/{project_id}/work-items/{work_item_id}/", body=body)
     return compact(ctx.api("GET", f"projects/{project_id}/work-items/{work_item_id}/", {"expand": WORK_ITEM_EXPAND}))
+
+
+def _add_work_item_comment(ctx, args):
+    project_id, work_item_id = ctx.work_item(
+        args.get("work_item"), args.get("project"), include_archived=args.get("include_archived", False)
+    )
+    comment_html = _project_markdown_to_html(ctx, project_id, args["comment"])
+    return compact(
+        ctx.api(
+            "POST",
+            f"projects/{project_id}/work-items/{work_item_id}/comments/",
+            body={"comment_html": comment_html},
+        )
+    )
 
 
 def _my_work_items(ctx, args):
@@ -748,11 +769,7 @@ workitem_tool = Tool(
         Action(
             "add_comment",
             "发表评论（Markdown）",
-            lambda ctx, a: compact(
-                ctx.api(
-                    "POST", _work_item_path(ctx, a, "comments/"), body={"comment_html": markdown_to_html(a["comment"])}
-                )
-            ),
+            _add_work_item_comment,
             params={"work_item": P_WORK_ITEM, "comment": {"type": "string", "description": "评论内容，Markdown"}},
             required=("work_item", "comment"),
         ),
