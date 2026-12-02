@@ -11,6 +11,7 @@ import { useTranslation } from "@plane/i18n";
 // ui
 import {
   CyclesOutline,
+  DiamondOutline,
   DueDateOutline,
   EstimateOutline,
   LabelsOutline,
@@ -30,6 +31,7 @@ import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
 import { StateSelect } from "@/components/dropdowns/state/state-select";
+import { IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -245,6 +247,18 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 projectId={projectId}
                 issueId={issueId}
                 disabled={!isEditable}
+              />
+            </SidebarPropertyListItem>
+            <SidebarPropertyListItem icon={DiamondOutline} label={t("issue_milestone.label")}>
+              <IssueMilestoneToggle
+                variant="pill"
+                isMilestone={Boolean(issue?.is_milestone)}
+                disabled={!isEditable}
+                onToggle={() => {
+                  void issueOperations.update(workspaceSlug, projectId, issueId, {
+                    is_milestone: !issue?.is_milestone,
+                  });
+                }}
               />
             </SidebarPropertyListItem>
             <IssueCustomProperties

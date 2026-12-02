@@ -21,6 +21,7 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { HIGHLIGHT_CLASS, getIssueBlockId } from "@/components/issues/issue-layouts/utils";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
+import { ISSUE_MILESTONE_CARD_CLASS, IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -176,6 +177,18 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
           />
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <IssueMilestoneToggle
+            isMilestone={Boolean(issue.is_milestone)}
+            disabled={isReadOnly || !!issue.tempId}
+            onToggle={() => {
+              void updateIssue?.(issue.project_id, issue.id, { is_milestone: !issue.is_milestone });
+            }}
+            className={cn(
+              !issue.is_milestone &&
+                !isMobile &&
+                "opacity-0 group-focus-within/kanban-block:opacity-100 group-hover/kanban-block:opacity-100"
+            )}
+          />
           {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
           <div
             className={cn("flex", {
@@ -415,6 +428,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           }}
           className={cn(
             "relative block w-full rounded-xl border border-transparent bg-layer-2 p-2.5 pb-2 text-body-xs-regular shadow-raised-100 outline-[0.5px] outline-transparent transition-[box-shadow,border-color] hover:shadow-raised-200",
+            issue.is_milestone && !getIsIssuePeeked(issue.id) && ISSUE_MILESTONE_CARD_CLASS,
             { "hover:cursor-pointer": isDragAllowed },
             // open in peek: no outline; the card lifts, takes a faint accent wash and grows an accent bar on its
             // leading edge, the way a selected row reads in a list

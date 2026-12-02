@@ -418,5 +418,12 @@
         "suffix": "? All of the data related to the recurring work item will be permanently removed. This action cannot be undone."
       }
     }
+  },
+  "issue_milestone": {
+    "label": "Key milestone",
+    "mark": "Mark as key milestone",
+    "unmark": "Remove key milestone",
+    "marked": "Marked",
+    "unmarked": "Not marked"
   }
 }

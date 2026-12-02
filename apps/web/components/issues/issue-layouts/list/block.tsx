@@ -26,6 +26,7 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { IssueProperties } from "@/components/issues/issue-layouts/properties";
+import { ISSUE_MILESTONE_ROW_CLASS, IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -92,6 +93,7 @@ type TRowClassNameArgs = {
   isIssueActive: boolean;
   isIssueSelected: boolean;
   isCurrentBlockDragging: boolean;
+  isMilestone: boolean;
   isSidebarCollapsed: boolean | undefined;
 };
 
@@ -101,10 +103,12 @@ function getRowClassName({
   isIssueActive,
   isIssueSelected,
   isCurrentBlockDragging,
+  isMilestone,
   isSidebarCollapsed,
 }: TRowClassNameArgs) {
   return cn(
     "group/list-block relative flex min-h-11 flex-col gap-2 bg-layer-transparent py-1 text-13 transition-colors hover:bg-layer-transparent-hover",
+    isMilestone && !isIssueSelected && !isCurrentBlockDragging && ISSUE_MILESTONE_ROW_CLASS,
     {
       "border-accent-strong": isIssuePeekedHere,
       "border-strong-1": isIssueActive,
@@ -350,6 +354,14 @@ const IssueBlockPropertiesSection = observer(function IssueBlockPropertiesSectio
     <div className="flex flex-shrink-0 items-center gap-2">
       {!issue.tempId ? (
         <>
+          <IssueMilestoneToggle
+            isMilestone={Boolean(issue.is_milestone)}
+            disabled={!canEditIssueProperties}
+            revealOnGroupHover
+            onToggle={() => {
+              void updateIssue?.(issue.project_id, issue.id, { is_milestone: !issue.is_milestone });
+            }}
+          />
           <IssueProperties
             className={`relative flex flex-wrap ${isSidebarCollapsed ? "md:flex-shrink-0 md:flex-grow" : "lg:flex-shrink-0 lg:flex-grow"} items-center gap-2 whitespace-nowrap`}
             issue={issue}
@@ -461,12 +473,14 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
       <Row
         ref={issueRef}
         data-issue-list-row=""
+        data-issue-milestone={issue.is_milestone ? "true" : undefined}
         className={getRowClassName({
           isIssuePeeked,
           isIssuePeekedHere,
           isIssueActive,
           isIssueSelected,
           isCurrentBlockDragging,
+          isMilestone: Boolean(issue.is_milestone),
           isSidebarCollapsed,
         })}
         onDragStart={() => {
