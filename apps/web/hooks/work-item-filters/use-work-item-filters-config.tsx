@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useMemo } from "react";
+import { MessageSquare } from "lucide-react";
 import {
   AtOutline,
   CalendarOutline,
@@ -295,6 +296,52 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
     [isFilterEnabled, members, operatorConfigs]
   );
 
+  // has comments filter config
+  const hasCommentsFilterConfig = useMemo<TFilterConfig<TWorkItemFilterProperty>>(
+    () => ({
+      id: "has_comments",
+      label: t("web.has_comments"),
+      icon: MessageSquare,
+      isEnabled: isFilterEnabled("has_comments"),
+      supportedOperatorConfigsMap: new Map([
+        [
+          COMPARISON_OPERATOR.EXACT,
+          {
+            type: FILTER_FIELD_TYPE.SINGLE_SELECT,
+            isOperatorEnabled: true,
+            getOptions: () => [
+              { value: "true", label: t("web.has_comments_yes") },
+              { value: "false", label: t("web.has_comments_no") },
+            ],
+          },
+        ],
+      ]),
+    }),
+    [isFilterEnabled, t]
+  );
+
+  // commented by filter config
+  const commentedByFilterConfig = useMemo<TFilterConfig<TWorkItemFilterProperty>>(
+    () => ({
+      ...getSubscriberFilterConfig<TWorkItemFilterProperty>("commented_by_id")({
+        isEnabled: isFilterEnabled("commented_by_id") && members !== undefined,
+        filterIcon: MessageSquare,
+        members: members ?? [],
+        getOptionIcon: (memberDetails) => (
+          <Avatar
+            alt={memberDetails.display_name}
+            fallback={memberDetails.display_name?.[0]?.toUpperCase()}
+            src={getFileURL(memberDetails.avatar_url)}
+            size="2xs"
+          />
+        ),
+        ...operatorConfigs,
+      }),
+      label: t("web.commented_by"),
+    }),
+    [isFilterEnabled, members, operatorConfigs, t]
+  );
+
   // priority filter config
   const priorityFilterConfig = useMemo(
     () =>
@@ -485,6 +532,8 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       updatedAtFilterConfig,
       createdByFilterConfig,
       subscriberFilterConfig,
+      hasCommentsFilterConfig,
+      commentedByFilterConfig,
     ],
     [
       textConfigs,
@@ -504,6 +553,8 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       updatedAtFilterConfig,
       createdByFilterConfig,
       subscriberFilterConfig,
+      hasCommentsFilterConfig,
+      commentedByFilterConfig,
     ]
   );
 
@@ -523,6 +574,8 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       mention_id: mentionFilterConfig,
       created_by_id: createdByFilterConfig,
       subscriber_id: subscriberFilterConfig,
+      has_comments: hasCommentsFilterConfig,
+      commented_by_id: commentedByFilterConfig,
       priority: priorityFilterConfig,
       start_date: startDateFilterConfig,
       target_date: targetDateFilterConfig,
@@ -542,6 +595,8 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       mentionFilterConfig,
       createdByFilterConfig,
       subscriberFilterConfig,
+      hasCommentsFilterConfig,
+      commentedByFilterConfig,
       priorityFilterConfig,
       startDateFilterConfig,
       targetDateFilterConfig,

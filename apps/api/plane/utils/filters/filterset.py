@@ -6,13 +6,13 @@ import copy
 from datetime import timedelta
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django_filters import FilterSet, filters
 from rest_framework.exceptions import ValidationError
 
-from plane.db.models import Issue
+from plane.db.models import Issue, IssueComment
 
 
 class UUIDInFilter(filters.BaseInFilter, filters.UUIDFilter):
@@ -209,6 +209,10 @@ class IssueFilterSet(BaseFilterSet):
     subscriber_id = filters.UUIDFilter(method="filter_subscriber_id")
     subscriber_id__in = UUIDInFilter(method="filter_subscriber_id_in", lookup_expr="in")
 
+    has_comments = filters.BooleanFilter(method="filter_has_comments")
+    commented_by_id = filters.UUIDFilter(method="filter_commented_by_id")
+    commented_by_id__in = UUIDInFilter(method="filter_commented_by_id_in", lookup_expr="in")
+
     # created_at / updated_at are DateTimeFields, but the UI sends a bare calendar
     # date (yyyy-MM-dd, e.g. {"created_at__exact": "2026-07-30"}). An `exact` lookup
     # coerces that to midnight, so the filter only matched rows stamped exactly
@@ -335,4 +339,42 @@ class IssueFilterSet(BaseFilterSet):
         return Q(
             issue_subscribers__subscriber_id__in=value,
             issue_subscribers__deleted_at__isnull=True,
+        )
+
+    def filter_has_comments(self, queryset, name, value):
+        """Filter work items by whether they have any non-deleted comments"""
+        has_comment = Exists(
+            IssueComment.objects.filter(
+                issue_id=OuterRef("pk"),
+                deleted_at__isnull=True,
+            )
+        )
+        if value in (True, "true", "True", 1, "1"):
+            return Q(has_comment)
+        if value in (False, "false", "False", 0, "0"):
+            return ~Q(has_comment)
+        return Q()
+
+    def filter_commented_by_id(self, queryset, name, value):
+        """Filter work items commented on by a specific actor"""
+        return Q(
+            Exists(
+                IssueComment.objects.filter(
+                    issue_id=OuterRef("pk"),
+                    actor_id=value,
+                    deleted_at__isnull=True,
+                )
+            )
+        )
+
+    def filter_commented_by_id_in(self, queryset, name, value):
+        """Filter work items commented on by any of the specified actors"""
+        return Q(
+            Exists(
+                IssueComment.objects.filter(
+                    issue_id=OuterRef("pk"),
+                    actor_id__in=value,
+                    deleted_at__isnull=True,
+                )
+            )
         )
