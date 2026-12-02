@@ -5,7 +5,7 @@
  */
 
 import type { MutableRefObject } from "react";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/utils/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter";
 import { attachInstruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item/attach-instruction";
@@ -17,13 +17,11 @@ import { useOutsideClickDetector } from "@plane/hooks";
 import type { IIssueDisplayProperties, TIssue, TIssueMap } from "@plane/types";
 // components
 import { DropIndicator } from "@plane/blocks/common";
-import RenderIfVisible from "@/components/core/render-if-visible-HOC";
-import { ListLoaderItemRow } from "@/components/ui/loader/layouts/list-layout-loader";
+import { cn } from "@plane/utils";
 // hooks
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
-import { usePlatformOS } from "@/hooks/use-platform-os";
 // types
-import { HIGHLIGHT_CLASS, getIssueBlockId, isIssueNew } from "../utils";
+import { HIGHLIGHT_CLASS, getIssueBlockId } from "../utils";
 import { IssueBlock } from "./block";
 import type { TRenderQuickActions } from "./list-view-types";
 
@@ -60,13 +58,11 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
     displayProperties,
     nestingLevel,
     spacingLeft = 14,
-    containerRef,
     isDragAllowed,
     canDropOverIssue,
     isParentIssueBeingDragged = false,
     isLastChild = false,
     selectionHelpers,
-    shouldRenderByDefault,
     virtualized = false,
   } = props;
   // states
@@ -74,9 +70,6 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
   const [isCurrentBlockDragging, setIsCurrentBlockDragging] = useState(false);
   // ref
   const issueBlockRef = useRef<HTMLDivElement | null>(null);
-  // hooks
-  const { isMobile } = usePlatformOS();
-  // store hooks
 
   const isSubIssue = nestingLevel !== 0;
 
@@ -130,42 +123,32 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
 
   return (
     <div
-      className="relative"
+      className={cn(
+        "relative",
+        !virtualized && !isCurrentBlockDragging && "[contain-intrinsic-size:auto_44px] [content-visibility:auto]"
+      )}
       data-virtual-pinned={isCurrentBlockDragging || undefined}
       ref={issueBlockRef}
       id={getIssueBlockId(issueId, groupId)}
     >
       <DropIndicator classNames={"absolute top-0 z-[2]"} isVisible={instruction === "DRAG_OVER"} />
-      <RenderIfVisible
-        forceRender={virtualized}
-        renderVisibleBeforePaint
-        preserveWhenCollapsed
-        key={`${issueId}`}
-        root={containerRef}
-        classNames="relative"
-        verticalOffset={250}
-        defaultValue={shouldRenderByDefault || (issuesMap[issueId] ? isIssueNew(issuesMap[issueId]) : false)}
-        placeholderChildren={<ListLoaderItemRow shouldAnimate={false} renderForPlaceHolder defaultPropertyCount={4} />}
-        shouldRecordHeights={isMobile}
-      >
-        <IssueBlock
-          issueId={issueId}
-          issuesMap={issuesMap}
-          groupId={groupId}
-          updateIssue={updateIssue}
-          quickActions={quickActions}
-          canEditProperties={canEditProperties}
-          displayProperties={displayProperties}
-          treeBranches={props.treeBranches}
-          hasTreeChildren={props.hasTreeChildren}
-          nestingLevel={nestingLevel}
-          spacingLeft={spacingLeft}
-          selectionHelpers={selectionHelpers}
-          canDrag={!isSubIssue && isDragAllowed}
-          isCurrentBlockDragging={isParentIssueBeingDragged || isCurrentBlockDragging}
-          setIsCurrentBlockDragging={setIsCurrentBlockDragging}
-        />
-      </RenderIfVisible>
+      <IssueBlock
+        issueId={issueId}
+        issuesMap={issuesMap}
+        groupId={groupId}
+        updateIssue={updateIssue}
+        quickActions={quickActions}
+        canEditProperties={canEditProperties}
+        displayProperties={displayProperties}
+        treeBranches={props.treeBranches}
+        hasTreeChildren={props.hasTreeChildren}
+        nestingLevel={nestingLevel}
+        spacingLeft={spacingLeft}
+        selectionHelpers={selectionHelpers}
+        canDrag={!isSubIssue && isDragAllowed}
+        isCurrentBlockDragging={isParentIssueBeingDragged || isCurrentBlockDragging}
+        setIsCurrentBlockDragging={setIsCurrentBlockDragging}
+      />
 
       {isLastChild && <DropIndicator classNames={"absolute z-[2]"} isVisible={instruction === "DRAG_BELOW"} />}
     </div>
