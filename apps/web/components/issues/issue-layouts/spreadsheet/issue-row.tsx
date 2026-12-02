@@ -22,6 +22,11 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import RenderIfVisible from "@/components/core/render-if-visible-HOC";
 import { WorkItemTypeIcon } from "@/components/issues/work-item-type-icon";
+import {
+  ISSUE_MILESTONE_ROW_CLASS,
+  ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
+  IssueMilestoneToggle,
+} from "@/components/issues/milestone-toggle";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -103,10 +108,14 @@ export const SpreadsheetIssueRow = observer(function SpreadsheetIssueRow(props: 
             style={{ height: "2.75rem" }}
           />
         }
-        classNames={cn("bg-surface-1 transition-[background-color]", {
-          "group selected-issue-row": isIssueSelected,
-          "outline outline-1 -outline-offset-1 outline-strong": isIssueActive,
-        })}
+        classNames={cn(
+          "bg-surface-1 transition-[background-color]",
+          issue.is_milestone && !isIssueSelected && ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
+          {
+            "group selected-issue-row": isIssueSelected,
+            "outline outline-1 -outline-offset-1 outline-strong": isIssueActive,
+          }
+        )}
         verticalOffset={100}
         shouldRecordHeights={false}
         defaultValue={shouldRenderByDefault || isIssueNew(issue)}
@@ -360,7 +369,10 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
         ref={cellRef}
         tabIndex={0}
         style={{ boxShadow: isScrolled.current ? "var(--shadow-direction-right)" : undefined }}
-        className="group/list-block relative left-0 z-10 max-w-lg border-r border-b border-subtle bg-surface-1 md:sticky"
+        className={cn(
+          "group/list-block relative left-0 z-10 max-w-lg border-r border-b border-subtle bg-surface-1 md:sticky",
+          issueDetail.is_milestone && !isIssueSelected && ISSUE_MILESTONE_ROW_CLASS
+        )}
       >
         <ControlLink
           href={workItemLink}
@@ -426,17 +438,29 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
                     </Tooltip>
                   </div>
                 </div>
-                {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pre-existing mouse-only interaction, kept as-is */}
-                <div
-                  className={`opacity-0 transition-opacity group-hover:opacity-100 ${isMenuActive ? "!opacity-100" : ""}`}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {quickActions({
-                    issue: issueDetail,
-                    parentRef: cellRef,
-                    customActionButton,
-                    portalElement: portalElement.current,
-                  })}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IssueMilestoneToggle
+                    isMilestone={Boolean(issueDetail.is_milestone)}
+                    disabled={disableUserActions || !!issueDetail.tempId}
+                    revealOnGroupHover
+                    onToggle={() => {
+                      void updateIssue?.(issueDetail.project_id, issueDetail.id, {
+                        is_milestone: !issueDetail.is_milestone,
+                      });
+                    }}
+                  />
+                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pre-existing mouse-only interaction, kept as-is */}
+                  <div
+                    className={`opacity-0 transition-opacity group-hover:opacity-100 ${isMenuActive ? "!opacity-100" : ""}`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {quickActions({
+                      issue: issueDetail,
+                      parentRef: cellRef,
+                      customActionButton,
+                      portalElement: portalElement.current,
+                    })}
+                  </div>
                 </div>
               </div>
             </div>

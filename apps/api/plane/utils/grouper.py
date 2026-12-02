@@ -131,6 +131,7 @@ def issue_on_results(
         "attachment_count",
         "link_count",
         "is_draft",
+        "is_milestone",
         "archived_at",
         "state__group",
         "description_excerpt",

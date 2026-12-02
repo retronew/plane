@@ -198,6 +198,7 @@ class Issue(ChangeTrackerMixin, ProjectBaseModel):
     state_changed_at = models.DateTimeField(null=True, blank=True)
     archived_at = models.DateField(null=True)
     is_draft = models.BooleanField(default=False)
+    is_milestone = models.BooleanField(default=False)
     external_source = models.CharField(max_length=255, null=True, blank=True)
     external_id = models.CharField(max_length=255, blank=True, null=True)
     type = models.ForeignKey(
@@ -787,6 +788,7 @@ class IssueVersion(ProjectBaseModel):
     completed_at = models.DateTimeField(null=True)
     archived_at = models.DateField(null=True)
     is_draft = models.BooleanField(default=False)
+    is_milestone = models.BooleanField(default=False)
     external_source = models.CharField(max_length=255, null=True, blank=True)
     external_id = models.CharField(max_length=255, blank=True, null=True)
     type = models.UUIDField(blank=True, null=True)
