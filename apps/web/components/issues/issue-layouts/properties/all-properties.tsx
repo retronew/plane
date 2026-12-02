@@ -434,20 +434,30 @@ function renderProjectRelationProperties({
       )}
 
       {/* milestones */}
-      {projectDetails?.milestone_view && workspaceSlug && issue.project_id && (
-        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events jsx_a11y/no-static-element-interactions
-        <div role="presentation" className={propertyHeight} onFocus={onEvent} onClick={onEvent} onKeyDown={onEvent}>
-          <MilestoneSelect
-            workspaceSlug={workspaceSlug}
-            projectId={issue.project_id}
-            value={issue.milestone_id}
-            onChange={onMilestoneChange}
-            disabled={isReadOnly}
-            size={pillVariant === "pill-sm" ? "sm" : "md"}
-            compact
-          />
-        </div>
-      )}
+      {projectDetails?.milestone_view &&
+        workspaceSlug &&
+        issue.project_id &&
+        Boolean(
+          displayProperties?.modules ||
+          displayProperties?.cycle ||
+          displayProperties?.start_date ||
+          displayProperties?.estimate ||
+          displayProperties?.assignee ||
+          displayProperties?.key
+        ) && (
+          // oxlint-disable-next-line jsx_a11y/click-events-have-key-events jsx_a11y/no-static-element-interactions
+          <div role="presentation" className={propertyHeight} onFocus={onEvent} onClick={onEvent} onKeyDown={onEvent}>
+            <MilestoneSelect
+              workspaceSlug={workspaceSlug}
+              projectId={issue.project_id}
+              value={issue.milestone_id}
+              onChange={onMilestoneChange}
+              disabled={isReadOnly}
+              variant={pillVariant}
+              compact
+            />
+          </div>
+        )}
     </>
   );
 }

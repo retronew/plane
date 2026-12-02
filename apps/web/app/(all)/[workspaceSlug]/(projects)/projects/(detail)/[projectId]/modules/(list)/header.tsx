@@ -67,7 +67,7 @@ export const ModulesListHeader = observer(function ModulesListHeader() {
           </Breadcrumbs>
         </div>
       </Header.LeftItem>
-      <Header.RightItem>
+      <Header.RightItem className="[&_button]:rounded-lg [&_button:not(:hover):not(:active):not([aria-expanded=true])>span.border-strong]:border-subtle-1/65 [&_button>span.border-strong]:rounded-lg [&_button>span.border-strong]:shadow-none [&_button[data-variant=secondary]]:shadow-none [&_button[data-variant=secondary]:not(:hover):not(:active):not([aria-expanded=true])]:border-subtle-1/65">
         <ModuleViewHeader />
         {canUserCreateModule ? (
           <div className="flex">

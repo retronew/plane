@@ -289,6 +289,7 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
                 onChange(milestoneId);
                 handleFormChange();
               }}
+              variant="pill-md"
               compact
             />
           )}

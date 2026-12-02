@@ -7,12 +7,22 @@
 import { observer } from "mobx-react";
 import { Flag } from "lucide-react";
 import useSWR from "swr";
-import { Select, SelectContent, SelectItem, SelectList, SelectTrigger } from "@makeplane/propel/components/select";
+import { Select, type SelectVariant } from "@plane/blocks/select";
 import { useTranslation } from "@plane/i18n";
 import type { IProjectMilestone } from "@plane/types";
 import { projectMilestonesKey, projectMilestoneService } from "@/services/project/project-milestone.service";
 
-const NONE_VALUE = "__none__";
+type MilestoneOption = {
+  id: string;
+  name: string;
+  isNone?: boolean;
+};
+
+const NONE_ID = "__none__";
+
+const renderMilestoneIcon = (opt: MilestoneOption) => (
+  <Flag className={opt.isNone ? "size-3.5 text-tertiary" : "size-3.5 text-[#d97706]"} />
+);
 
 type Props = {
   workspaceSlug: string;
@@ -22,6 +32,7 @@ type Props = {
   disabled?: boolean;
   size?: "sm" | "md";
   compact?: boolean;
+  variant?: SelectVariant;
 };
 
 export const MilestoneSelect = observer(function MilestoneSelect({
@@ -32,6 +43,7 @@ export const MilestoneSelect = observer(function MilestoneSelect({
   disabled = false,
   size = "md",
   compact = false,
+  variant,
 }: Props) {
   const { t } = useTranslation();
   const { data: milestones = [] } = useSWR<IProjectMilestone[]>(
@@ -39,36 +51,37 @@ export const MilestoneSelect = observer(function MilestoneSelect({
     () => projectMilestoneService.list(workspaceSlug, projectId)
   );
 
+  const noneOption: MilestoneOption = { id: NONE_ID, name: t("web.milestones.none"), isNone: true };
+  const options: MilestoneOption[] = [noneOption, ...milestones.map((m) => ({ id: m.id, name: m.name }))];
+
   const selected = milestones.find((m) => m.id === value) ?? null;
-  const noneLabel = compact ? t("web.milestones.singular") : t("web.milestones.none");
+  const currentOption: MilestoneOption = selected ? { id: selected.id, name: selected.name } : noneOption;
+  const resolvedVariant: SelectVariant = variant ?? (compact || size === "sm" ? "pill-sm" : "pill-md");
+  const placeholderLabel = compact ? t("web.milestones.singular") : t("web.milestones.none");
 
   return (
-    <div className={compact ? "inline-flex" : "w-full [&_button]:w-full [&_button]:min-w-0"}>
-      <Select<string>
-        value={selected?.id ?? NONE_VALUE}
-        items={[{ value: NONE_VALUE, label: noneLabel }, ...milestones.map((m) => ({ value: m.id, label: m.name }))]}
-        disabled={disabled}
-        onValueChange={(next) => {
-          if (!next) return;
-          onChange(next === NONE_VALUE ? null : next);
-        }}
+    <Select<MilestoneOption>
+      getValues={() => options}
+      value={currentOption}
+      onChange={(next) => {
+        if (!next) return;
+        onChange(next === NONE_ID ? null : (next as string));
+      }}
+      getOptionValue={(opt) => opt.id}
+      getOptionLabel={(opt) => opt.name}
+      getOptionIcon={renderMilestoneIcon}
+      disabled={disabled}
+      showSearch={milestones.length > 5}
+      pinSelected={false}
+    >
+      <Select.Trigger<MilestoneOption>
+        variant={resolvedVariant}
+        aria-label={t("web.milestones.singular")}
+        prependIcon={(opts) => (opts[0] ? renderMilestoneIcon(opts[0]) : undefined)}
+        label={(opts) => (opts[0] && !opts[0].isNone ? opts[0].name : placeholderLabel)}
       >
-        <SelectTrigger
-          aria-label={t("web.milestones.singular")}
-          size={size}
-          width="fit"
-          placeholder={noneLabel}
-          icon={<Flag className={selected ? "size-3.5 text-[#d97706]" : "size-3.5 text-tertiary"} />}
-        />
-        <SelectContent className="min-w-44">
-          <SelectList>
-            <SelectItem value={NONE_VALUE} label={t("web.milestones.none")} />
-            {milestones.map((m) => (
-              <SelectItem key={m.id} value={m.id} label={m.name} icon={<Flag className="size-3.5 text-[#d97706]" />} />
-            ))}
-          </SelectList>
-        </SelectContent>
-      </Select>
-    </div>
+        {selected ? selected.name : placeholderLabel}
+      </Select.Trigger>
+    </Select>
   );
 });

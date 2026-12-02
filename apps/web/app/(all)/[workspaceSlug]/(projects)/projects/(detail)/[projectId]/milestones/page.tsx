@@ -5,50 +5,61 @@
  */
 
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
 import { observer } from "mobx-react";
 import useSWR from "swr";
-import { Calendar, Edit2, Flag, Plus, Trash2 } from "lucide-react";
+import { Check, Flag } from "lucide-react";
 import { Button } from "@makeplane/propel/components/button";
-import { CircularProgress } from "@makeplane/propel/components/circular-progress";
 import { ExpandableSearch } from "@makeplane/propel/components/expandable-search";
-import { IconButton } from "@makeplane/propel/components/icon-button";
-import { LinearProgress } from "@makeplane/propel/components/linear-progress";
-import { Select, SelectContent, SelectItem, SelectList, SelectTrigger } from "@makeplane/propel/components/select";
-import { CardLayoutOutline } from "@makeplane/propel/icons";
+import { Menu, MenuItem, MenuTrigger } from "@makeplane/propel/components/menu";
+import { Button as ButtonElement } from "@makeplane/propel/elements/button";
+import {
+  CardLayoutOutline,
+  ChevronDownOutline,
+  SortAscendingOutline,
+  SortDescendingOutline,
+} from "@makeplane/propel/icons";
 import { Breadcrumbs } from "@plane/blocks/breadcrumb";
+import { ActionMenuContent } from "@plane/blocks/common";
 import { ConfirmDialog } from "@plane/blocks/dialog";
-import { Header } from "@plane/blocks/layout";
+import { EmptyStateDetailed } from "@plane/blocks/empty-state";
+import { ModuleStatusIcon } from "@plane/blocks/icons";
+import { ContentWrapper as LayoutContentWrapper, ERowVariant, Header, Row } from "@plane/blocks/layout";
 import { setToast } from "@plane/blocks/toast";
 import { EUserPermissions, EUserPermissionsLevel } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { EIssueLayoutTypes, type IProjectMilestone, type TProjectMilestoneStatus } from "@plane/types";
-import { renderFormattedDate } from "@plane/utils";
 import { CommonProjectBreadcrumbs } from "@/components/breadcrumbs/common";
 import { useProjectCrumbProps } from "@/components/breadcrumbs/use-project-crumb-props";
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
+import { FilterToggleButton } from "@/components/common/filter-toggle-button";
+import { SortMenuItems, type SortDirection } from "@/components/common/sort-menu";
+import { AppHeader } from "@/components/core/app-header";
+import { ContentWrapper } from "@/components/core/content-wrapper";
+import { ListLayout } from "@/components/core/list";
 import { PageHead } from "@/components/core/page-title";
 import { LayoutSelection } from "@/components/issues/issue-layouts/filters/header/layout-selection";
+import { MilestoneCardItem } from "@/components/milestones/milestone-card-item";
+import { MilestoneListItem } from "@/components/milestones/milestone-list-item";
+import { MILESTONE_STATUS_OPTIONS } from "@/components/milestones/milestone-status-dropdown";
 import { CreateUpdateMilestoneModal } from "@/components/milestones/modal";
+import { CycleModuleBoardLayoutLoader } from "@/components/ui/loader/cycle-module-board-loader";
+import { CycleModuleListLayoutLoader } from "@/components/ui/loader/cycle-module-list-loader";
 import { useProject } from "@/hooks/store/use-project";
 import { useUserPermissions } from "@/hooks/store/user";
-import { projectMilestonesKey, projectMilestoneService } from "@/services/project/project-milestone.service";
+import { useAppRouter } from "@/hooks/use-app-router";
+import {
+  projectMilestonesKey,
+  projectMilestoneService,
+  type TProjectMilestonePayload,
+} from "@/services/project/project-milestone.service";
 import type { Route } from "./+types/page";
 
-const STATUS_OPTIONS: TProjectMilestoneStatus[] = ["planned", "in_progress", "completed", "cancelled"];
-
-const STATUS_BADGE_CLASSES: Record<TProjectMilestoneStatus, string> = {
-  planned: "bg-layer-3 text-secondary",
-  in_progress: "bg-[#fef3c7] text-[#b45309]",
-  completed: "bg-[#dcfce7] text-[#15803d]",
-  cancelled: "bg-layer-3 text-tertiary line-through",
-};
-
 const MILESTONE_LAYOUTS = [EIssueLayoutTypes.LIST, EIssueLayoutTypes.KANBAN];
-type TSortKey = "sort_order" | "target_date" | "name" | "progress";
+type TSortKey = "sort_order" | "name" | "target_date" | "progress";
 
 function ProjectMilestonesPage({ params }: Route.ComponentProps) {
   const { workspaceSlug, projectId } = params;
+  const router = useAppRouter();
   const { t } = useTranslation();
   const { getProjectById, loader } = useProject();
   const { allowPermissions } = useUserPermissions();
@@ -79,15 +90,22 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
 
   const [layout, setLayout] = useState<EIssueLayoutTypes>(EIssueLayoutTypes.KANBAN);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<TProjectMilestoneStatus | "all">("all");
   const [sortBy, setSortBy] = useState<TSortKey>("sort_order");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMilestone, setEditingMilestone] = useState<IProjectMilestone | null>(null);
   const [deleting, setDeleting] = useState<IProjectMilestone | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const statusLabel = (s: TProjectMilestoneStatus) => t(`web.milestones.status_${s}`);
+  const sortOptions: { value: TSortKey; label: string }[] = [
+    { value: "sort_order", label: t("web.milestones.sort_manual") },
+    { value: "name", label: t("web.milestones.name") },
+    { value: "target_date", label: t("web.milestones.target_date") },
+    { value: "progress", label: t("web.milestones.sort_progress") },
+  ];
+  const activeSortLabel = sortOptions.find((o) => o.value === sortBy)?.label ?? t("web.milestones.sort_manual");
 
   const filteredMilestones = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -96,23 +114,24 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
       if (q && !m.name.toLowerCase().includes(q) && !(m.description || "").toLowerCase().includes(q)) return false;
       return true;
     });
+    const dir = sortDirection === "desc" ? -1 : 1;
     // oxlint-disable-next-line unicorn/no-array-sort
     return [...list].sort((a, b) => {
-      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "name") return a.name.localeCompare(b.name) * dir;
       if (sortBy === "target_date") {
         if (!a.target_date && !b.target_date) return 0;
         if (!a.target_date) return 1;
         if (!b.target_date) return -1;
-        return a.target_date.localeCompare(b.target_date);
+        return a.target_date.localeCompare(b.target_date) * dir;
       }
       if (sortBy === "progress") {
         const pa = a.total_issues > 0 ? a.completed_issues / a.total_issues : 0;
         const pb = b.total_issues > 0 ? b.completed_issues / b.total_issues : 0;
-        return pb - pa;
+        return (pa - pb) * dir;
       }
       return a.sort_order - b.sort_order;
     });
-  }, [milestones, searchQuery, sortBy, statusFilter]);
+  }, [milestones, searchQuery, sortBy, sortDirection, statusFilter]);
 
   const openCreate = () => {
     setEditingMilestone(null);
@@ -122,6 +141,24 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
   const openEdit = (m: IProjectMilestone) => {
     setEditingMilestone(m);
     setModalOpen(true);
+  };
+
+  const handleInlineUpdate = async (milestoneId: string, payload: Partial<TProjectMilestonePayload>) => {
+    try {
+      await projectMilestoneService.update(workspaceSlug, projectId, milestoneId, payload);
+      await mutate();
+      setToast({
+        type: "success",
+        title: t("toast.success"),
+        message: t("web.milestones.edit"),
+      });
+    } catch {
+      setToast({
+        type: "error",
+        title: t("toast.error"),
+        message: t("web.something_went_wrong_please_try_again"),
+      });
+    }
   };
 
   const handleDelete = async () => {
@@ -145,12 +182,10 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
 
   const pageTitle = project?.name ? `${project.name} - ${t("web.milestones.title")}` : t("web.milestones.title");
 
-  return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-surface-1">
-      <PageHead title={pageTitle} />
-
-      <Header>
-        <Header.LeftItem>
+  const headerContent = (
+    <Header>
+      <Header.LeftItem>
+        <div>
           <Breadcrumbs isLoading={loader === "init-loader"}>
             <CommonProjectBreadcrumbs workspaceSlug={workspaceSlug} projectId={projectId} {...projectCrumb} />
             <Breadcrumbs.Item
@@ -158,267 +193,192 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
                 <BreadcrumbLink
                   label={t("web.milestones.title")}
                   href={`/${workspaceSlug}/projects/${projectId}/milestones/`}
-                  icon={<Flag className="size-4 text-tertiary" />}
+                  icon={<Flag className="h-4 w-4 text-tertiary" />}
                   isLast
                 />
               }
               isLast
             />
           </Breadcrumbs>
-        </Header.LeftItem>
+        </div>
+      </Header.LeftItem>
 
-        <Header.RightItem>
-          {project?.milestone_view && (
-            <div className="hidden h-full items-center gap-2 sm:flex">
-              <ExpandableSearch
-                size="md"
-                aria-label={t("common.search.label")}
-                placeholder={t("common.search.label")}
-                clearLabel={t("common.clear")}
-                value={searchQuery}
-                onValueChange={(value) => setSearchQuery(value ?? "")}
-              />
-
-              <LayoutSelection
-                layoutOverrides={{
-                  [EIssueLayoutTypes.KANBAN]: {
-                    label: t("project_modules.layout.board"),
-                    icon: <CardLayoutOutline className="size-4" />,
-                  },
-                }}
-                layouts={MILESTONE_LAYOUTS}
-                selectedLayout={layout}
-                onChange={setLayout}
-              />
-
-              <Select<string>
-                value={statusFilter}
-                items={[
-                  { value: "all", label: t("web.milestones.filter_all") },
-                  ...STATUS_OPTIONS.map((s) => ({ value: s, label: statusLabel(s) })),
-                ]}
-                onValueChange={(next) => {
-                  if (next) setStatusFilter(next);
-                }}
-              >
-                <SelectTrigger size="md" width="fit" aria-label={t("web.milestones.status")} />
-                <SelectContent className="min-w-36">
-                  <SelectList>
-                    <SelectItem value="all" label={t("web.milestones.filter_all")} />
-                    {STATUS_OPTIONS.map((s) => (
-                      <SelectItem key={s} value={s} label={statusLabel(s)} />
-                    ))}
-                  </SelectList>
-                </SelectContent>
-              </Select>
-
-              <Select<string>
-                value={sortBy}
-                items={[
-                  { value: "sort_order", label: t("web.milestones.sort_manual") },
-                  { value: "target_date", label: t("web.milestones.target_date") },
-                  { value: "name", label: t("web.milestones.name") },
-                  { value: "progress", label: t("web.milestones.sort_progress") },
-                ]}
-                onValueChange={(next) => {
-                  if (next) setSortBy(next as TSortKey);
-                }}
-              >
-                <SelectTrigger size="md" width="fit" aria-label={t("web.milestones.sort_manual")} />
-                <SelectContent className="min-w-36">
-                  <SelectList>
-                    <SelectItem value="sort_order" label={t("web.milestones.sort_manual")} />
-                    <SelectItem value="target_date" label={t("web.milestones.target_date")} />
-                    <SelectItem value="name" label={t("web.milestones.name")} />
-                    <SelectItem value="progress" label={t("web.milestones.sort_progress")} />
-                  </SelectList>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {project?.milestone_view && canEdit && (
-            <Button
-              variant="primary"
+      <Header.RightItem className="[&_button]:rounded-lg [&_button:not(:hover):not(:active):not([aria-expanded=true])>span.border-strong]:border-subtle-1/65 [&_button>span.border-strong]:rounded-lg [&_button>span.border-strong]:shadow-none [&_button[data-variant=secondary]]:shadow-none [&_button[data-variant=secondary]:not(:hover):not(:active):not([aria-expanded=true])]:border-subtle-1/65">
+        {project?.milestone_view && (
+          <div className="hidden h-full items-center gap-2 self-end sm:flex">
+            <ExpandableSearch
               size="md"
-              stretch="auto"
-              icon={<Plus className="size-3.5" />}
-              label={t("web.milestones.add")}
-              onClick={openCreate}
+              aria-label={t("common.search.label")}
+              placeholder={t("common.search.label")}
+              clearLabel={t("common.clear")}
+              value={searchQuery}
+              onValueChange={(value) => setSearchQuery(value ?? "")}
             />
-          )}
-        </Header.RightItem>
-      </Header>
 
-      {/* Body */}
-      <div className="flex-1 overflow-y-auto p-6">
-        {!project?.milestone_view ? (
-          <div className="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
-            <div className="mb-3 grid size-12 place-items-center rounded-xl bg-surface-2 text-tertiary">
-              <Flag className="size-6" />
-            </div>
-            <h2 className="text-16 font-semibold text-primary">{t("web.milestones.disabled_title")}</h2>
-            <p className="mt-1.5 text-13 text-secondary">{t("web.milestones.disabled_description")}</p>
-            {isAdmin && (
-              <Link
-                to={`/${workspaceSlug}/settings/projects/${projectId}/features/milestones/`}
-                className="mt-4 inline-flex items-center rounded-md bg-accent-primary px-3.5 py-2 text-13 font-medium text-on-color hover:bg-accent-primary/90"
-              >
-                {t("web.milestones.enable_action")}
-              </Link>
-            )}
-          </div>
-        ) : !isLoading && milestones.length === 0 ? (
-          <div className="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
-            <div className="mb-3 grid size-12 place-items-center rounded-xl bg-surface-2 text-tertiary">
-              <Flag className="size-6" />
-            </div>
-            <h2 className="text-16 font-semibold text-primary">{t("web.milestones.empty_title")}</h2>
-            <p className="mt-1.5 text-13 text-secondary">{t("web.milestones.empty_description")}</p>
-            {canEdit && (
-              <Button
-                variant="primary"
-                size="md"
-                className="mt-4"
-                icon={<Plus className="size-3.5" />}
-                label={t("web.milestones.add")}
-                onClick={openCreate}
+            <LayoutSelection
+              layoutOverrides={{
+                [EIssueLayoutTypes.KANBAN]: {
+                  label: t("project_modules.layout.board"),
+                  icon: <CardLayoutOutline className="size-4" />,
+                },
+              }}
+              layouts={MILESTONE_LAYOUTS}
+              selectedLayout={layout}
+              onChange={setLayout}
+            />
+
+            <Menu>
+              <MenuTrigger render={<ButtonElement variant="secondary" size="md" stretch="auto" />}>
+                {sortDirection === "asc" ? (
+                  <SortAscendingOutline className="size-3" />
+                ) : (
+                  <SortDescendingOutline className="size-3" />
+                )}
+                {activeSortLabel}
+                <ChevronDownOutline className="size-3" />
+              </MenuTrigger>
+              <ActionMenuContent side="bottom" align="end">
+                <SortMenuItems
+                  field={sortBy}
+                  direction={sortDirection}
+                  options={sortOptions}
+                  directionDisabled={sortBy === "sort_order"}
+                  onFieldChange={setSortBy}
+                  onDirectionChange={setSortDirection}
+                />
+              </ActionMenuContent>
+            </Menu>
+
+            <Menu>
+              <MenuTrigger
+                render={
+                  <FilterToggleButton
+                    size="md"
+                    active={statusFilter !== "all"}
+                    count={statusFilter !== "all" ? 1 : 0}
+                    aria-label={t("common.filters")}
+                  />
+                }
               />
-            )}
-          </div>
-        ) : filteredMilestones.length === 0 ? (
-          <div className="mx-auto mt-16 flex max-w-md flex-col items-center text-center">
-            <p className="text-13 text-secondary">{t("common.search.no_matches_found")}</p>
-          </div>
-        ) : layout === EIssueLayoutTypes.KANBAN ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredMilestones.map((m) => {
-              const pct = m.total_issues > 0 ? Math.round((m.completed_issues / m.total_issues) * 100) : 0;
-              return (
-                <div
-                  key={m.id}
-                  className="flex flex-col justify-between gap-4 rounded-lg border border-subtle bg-layer-1 p-4 transition-colors hover:border-strong"
-                >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Flag className="size-4 shrink-0 text-[#d97706]" />
-                        <h3 className="truncate text-14 font-semibold text-primary">{m.name}</h3>
-                      </div>
-                      {canEdit && (
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t("web.milestones.edit")}
-                            icon={<Edit2 className="size-3.5" />}
-                            onClick={() => openEdit(m)}
-                          />
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            aria-label={t("web.milestones.delete")}
-                            icon={<Trash2 className="size-3.5" />}
-                            onClick={() => setDeleting(m)}
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-11 font-medium ${STATUS_BADGE_CLASSES[m.status]}`}
-                      >
-                        {statusLabel(m.status)}
-                      </span>
-                      {m.target_date && (
-                        <span className="inline-flex items-center gap-1 text-12 text-tertiary">
-                          <Calendar className="size-3" />
-                          {renderFormattedDate(m.target_date)}
-                        </span>
-                      )}
-                    </div>
-
-                    {m.description && <p className="line-clamp-2 text-13 text-secondary">{m.description}</p>}
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-12 text-secondary tabular-nums">
-                      {t("web.milestones.progress", {
-                        completed: m.completed_issues,
-                        total: m.total_issues,
-                      })}
-                    </span>
-                    <LinearProgress value={pct} size="sm" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="divide-y divide-subtle rounded-lg border border-subtle bg-surface-1">
-            {filteredMilestones.map((m) => {
-              const pct = m.total_issues > 0 ? Math.round((m.completed_issues / m.total_issues) * 100) : 0;
-              return (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-layer-1-hover/50"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Flag className="size-4 shrink-0 text-[#d97706]" />
-                      <h3 className="truncate text-14 font-semibold text-primary">{m.name}</h3>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-11 font-medium ${STATUS_BADGE_CLASSES[m.status]}`}
-                      >
-                        {statusLabel(m.status)}
-                      </span>
-                      {m.target_date && (
-                        <span className="inline-flex items-center gap-1 text-12 text-tertiary">
-                          <Calendar className="size-3" />
-                          {renderFormattedDate(m.target_date)}
-                        </span>
-                      )}
-                    </div>
-                    {m.description && <p className="mt-0.5 truncate text-12 text-secondary">{m.description}</p>}
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-3">
-                    <div className="flex items-center gap-2 text-12 text-secondary tabular-nums">
-                      <CircularProgress value={pct} size="md" />
-                      <span>
-                        {t("web.milestones.progress", {
-                          completed: m.completed_issues,
-                          total: m.total_issues,
-                        })}{" "}
-                        · {pct}%
-                      </span>
-                    </div>
-                    {canEdit && (
-                      <div className="flex items-center gap-0.5">
-                        <IconButton
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t("web.milestones.edit")}
-                          icon={<Edit2 className="size-3.5" />}
-                          onClick={() => openEdit(m)}
-                        />
-                        <IconButton
-                          variant="ghost"
-                          size="sm"
-                          aria-label={t("web.milestones.delete")}
-                          icon={<Trash2 className="size-3.5" />}
-                          onClick={() => setDeleting(m)}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+              <ActionMenuContent side="bottom" align="end">
+                <MenuItem
+                  label={t("web.milestones.filter_all")}
+                  icon={
+                    statusFilter === "all" ? (
+                      <Check className="size-3.5 text-accent-primary" />
+                    ) : (
+                      <span className="size-3.5" />
+                    )
+                  }
+                  onClick={() => setStatusFilter("all")}
+                />
+                {MILESTONE_STATUS_OPTIONS.map((opt) => (
+                  <MenuItem
+                    key={opt.value}
+                    label={t(opt.i18nKey)}
+                    icon={<ModuleStatusIcon status={opt.iconStatus} />}
+                    trailing={statusFilter === opt.value ? <Check className="size-3.5 text-accent-primary" /> : null}
+                    onClick={() => setStatusFilter(opt.value)}
+                  />
+                ))}
+              </ActionMenuContent>
+            </Menu>
           </div>
         )}
-      </div>
+
+        {project?.milestone_view && canEdit && (
+          <div className="flex">
+            <Button variant="primary" size="md" stretch="auto" label={t("web.milestones.add")} onClick={openCreate} />
+          </div>
+        )}
+      </Header.RightItem>
+    </Header>
+  );
+
+  return (
+    <>
+      <PageHead title={pageTitle} />
+      <AppHeader header={headerContent} />
+      <ContentWrapper>
+        {!project?.milestone_view ? (
+          <EmptyStateDetailed
+            assetKey="module"
+            title={t("web.milestones.disabled_title")}
+            description={t("web.milestones.disabled_description")}
+            actions={
+              isAdmin
+                ? [
+                    {
+                      label: t("web.milestones.enable_action"),
+                      onClick: () => {
+                        router.push(`/${workspaceSlug}/settings/projects/${projectId}/features/milestones/`);
+                      },
+                      variant: "primary",
+                    },
+                  ]
+                : undefined
+            }
+          />
+        ) : isLoading ? (
+          layout === EIssueLayoutTypes.LIST ? (
+            <CycleModuleListLayoutLoader />
+          ) : (
+            <CycleModuleBoardLayoutLoader />
+          )
+        ) : milestones.length === 0 ? (
+          <EmptyStateDetailed
+            assetKey="module"
+            title={t("web.milestones.empty_title")}
+            description={t("web.milestones.empty_description")}
+            actions={[
+              {
+                label: t("web.milestones.add"),
+                onClick: openCreate,
+                disabled: !canEdit,
+                variant: "primary",
+              },
+            ]}
+          />
+        ) : filteredMilestones.length === 0 ? (
+          <EmptyStateDetailed
+            assetKey="search"
+            title={t("common_empty_state.search.title")}
+            description={t("common_empty_state.search.description")}
+          />
+        ) : (
+          <LayoutContentWrapper variant={ERowVariant.HUGGING}>
+            <div className="flex size-full justify-between">
+              {layout === EIssueLayoutTypes.LIST ? (
+                <ListLayout>
+                  {filteredMilestones.map((m) => (
+                    <MilestoneListItem
+                      key={m.id}
+                      milestone={m}
+                      canEdit={canEdit}
+                      onEdit={openEdit}
+                      onDelete={setDeleting}
+                      onInlineUpdate={handleInlineUpdate}
+                    />
+                  ))}
+                </ListLayout>
+              ) : (
+                <Row className="3xl:grid-cols-4 vertical-scrollbar scrollbar-lg grid size-full auto-rows-max grid-cols-1 gap-4 overflow-y-auto py-page-y transition-all lg:grid-cols-2 xl:grid-cols-3">
+                  {filteredMilestones.map((m) => (
+                    <MilestoneCardItem
+                      key={m.id}
+                      milestone={m}
+                      canEdit={canEdit}
+                      onEdit={openEdit}
+                      onDelete={setDeleting}
+                      onInlineUpdate={handleInlineUpdate}
+                    />
+                  ))}
+                </Row>
+              )}
+            </div>
+          </LayoutContentWrapper>
+        )}
+      </ContentWrapper>
 
       <CreateUpdateMilestoneModal
         isOpen={modalOpen}
@@ -430,18 +390,16 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
       />
 
       <ConfirmDialog
-        open={Boolean(deleting)}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleting(null);
+        isOpen={Boolean(deleting)}
+        handleClose={() => {
+          if (!isDeleting) setDeleting(null);
         }}
-        title={t("web.milestones.delete")}
-        description={t("web.milestones.delete_confirm")}
-        confirmLabel={t("delete")}
-        cancelLabel={t("cancel")}
-        onConfirm={() => void handleDelete()}
+        handleSubmit={handleDelete}
         isSubmitting={isDeleting}
+        title={t("web.milestones.delete")}
+        content={t("web.milestones.delete_confirm")}
       />
-    </div>
+    </>
   );
 }
 
