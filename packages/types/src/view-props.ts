@@ -113,6 +113,8 @@ export const WORK_ITEM_FILTER_PROPERTY_KEYS = [
   "module_id",
   "project_id",
   "excluded_project_id",
+  "has_comments",
+  "commented_by_id",
   "created_at",
   "updated_at",
 ] as const;
