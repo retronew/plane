@@ -489,7 +489,10 @@
       "progress": "{completed}/{total} completed",
       "view_work_items": "View work items",
       "save": "Save",
-      "create": "Create milestone"
+      "create": "Create milestone",
+      "filter_all": "All statuses",
+      "sort_manual": "Manual order",
+      "sort_progress": "Progress"
     },
     "projects": "Projects",
     "properties": "Properties",

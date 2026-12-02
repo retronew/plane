@@ -20,6 +20,8 @@ type Props = {
   value: string | null | undefined;
   onChange: (milestoneId: string | null) => void;
   disabled?: boolean;
+  size?: "sm" | "md";
+  compact?: boolean;
 };
 
 export const MilestoneSelect = observer(function MilestoneSelect({
@@ -28,6 +30,8 @@ export const MilestoneSelect = observer(function MilestoneSelect({
   value,
   onChange,
   disabled = false,
+  size = "md",
+  compact = false,
 }: Props) {
   const { t } = useTranslation();
   const { data: milestones = [] } = useSWR<IProjectMilestone[]>(
@@ -36,10 +40,10 @@ export const MilestoneSelect = observer(function MilestoneSelect({
   );
 
   const selected = milestones.find((m) => m.id === value) ?? null;
-  const noneLabel = t("web.milestones.none");
+  const noneLabel = compact ? t("web.milestones.singular") : t("web.milestones.none");
 
   return (
-    <div className="w-full [&_button]:w-full [&_button]:min-w-0">
+    <div className={compact ? "inline-flex" : "w-full [&_button]:w-full [&_button]:min-w-0"}>
       <Select<string>
         value={selected?.id ?? NONE_VALUE}
         items={[{ value: NONE_VALUE, label: noneLabel }, ...milestones.map((m) => ({ value: m.id, label: m.name }))]}
@@ -51,14 +55,14 @@ export const MilestoneSelect = observer(function MilestoneSelect({
       >
         <SelectTrigger
           aria-label={t("web.milestones.singular")}
-          size="md"
+          size={size}
           width="fit"
           placeholder={noneLabel}
           icon={<Flag className={selected ? "size-3.5 text-[#d97706]" : "size-3.5 text-tertiary"} />}
         />
-        <SelectContent sizing="anchor-fixed">
+        <SelectContent className="min-w-44">
           <SelectList>
-            <SelectItem value={NONE_VALUE} label={noneLabel} />
+            <SelectItem value={NONE_VALUE} label={t("web.milestones.none")} />
             {milestones.map((m) => (
               <SelectItem key={m.id} value={m.id} label={m.name} icon={<Flag className="size-3.5 text-[#d97706]" />} />
             ))}

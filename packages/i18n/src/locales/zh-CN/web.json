@@ -489,7 +489,10 @@
       "progress": "已完成 {completed}/{total}",
       "view_work_items": "查看工作项",
       "save": "保存",
-      "create": "创建里程碑"
+      "create": "创建里程碑",
+      "filter_all": "全部状态",
+      "sort_manual": "默认排序",
+      "sort_progress": "按进度"
     },
     "projects": "项目",
     "properties": "属性",

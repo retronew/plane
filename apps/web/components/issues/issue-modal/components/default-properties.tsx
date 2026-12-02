@@ -27,6 +27,7 @@ import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select"
 import { LabelSelect } from "@/components/dropdowns/label/label-select";
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { ModuleSelect } from "@/components/dropdowns/module/module-select";
+import { MilestoneSelect } from "@/components/issues/milestone-select";
 import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
 import { StateSelect } from "@/components/dropdowns/state/state-select";
 import { IssueTypeSelect } from "@/components/dropdowns/issue-type-select";
@@ -271,6 +272,24 @@ export const IssueDefaultProperties = observer(function IssueDefaultProperties(p
               placeholder={t("modules")}
               variant="pill-md"
               tabIndex={getIndex("module_ids")}
+            />
+          )}
+        />
+      )}
+      {projectDetails?.milestone_view && workspaceSlug && projectId && (
+        <Controller
+          control={control}
+          name="milestone_id"
+          render={({ field: { value, onChange } }) => (
+            <MilestoneSelect
+              workspaceSlug={workspaceSlug.toString()}
+              projectId={projectId}
+              value={value ?? null}
+              onChange={(milestoneId) => {
+                onChange(milestoneId);
+                handleFormChange();
+              }}
+              compact
             />
           )}
         />

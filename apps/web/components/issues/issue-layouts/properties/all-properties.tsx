@@ -28,6 +28,7 @@ import {
 } from "@plane/utils";
 // components
 import { CycleSelect } from "@/components/dropdowns/cycle/cycle-select";
+import { MilestoneSelect } from "@/components/issues/milestone-select";
 import { EstimateSelect } from "@/components/dropdowns/estimate/estimate-select";
 import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { ModuleSelect } from "@/components/dropdowns/module/module-select";
@@ -379,6 +380,8 @@ function renderProjectRelationProperties({
   isReadOnly,
   onModuleChange,
   onCycleChange,
+  onMilestoneChange,
+  workspaceSlug,
   onEvent,
 }: {
   issue: TIssue;
@@ -389,6 +392,8 @@ function renderProjectRelationProperties({
   isReadOnly: boolean;
   onModuleChange: (moduleIds: string[] | null) => void;
   onCycleChange: (cycleId: string | null) => void;
+  onMilestoneChange: (milestoneId: string | null) => void;
+  workspaceSlug: string | undefined;
   onEvent: (event: SyntheticEvent<HTMLDivElement>) => void;
 }) {
   return (
@@ -426,6 +431,22 @@ function renderProjectRelationProperties({
             />
           </div>
         </WithDisplayPropertiesHOC>
+      )}
+
+      {/* milestones */}
+      {projectDetails?.milestone_view && workspaceSlug && issue.project_id && (
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events jsx_a11y/no-static-element-interactions
+        <div role="presentation" className={propertyHeight} onFocus={onEvent} onClick={onEvent} onKeyDown={onEvent}>
+          <MilestoneSelect
+            workspaceSlug={workspaceSlug}
+            projectId={issue.project_id}
+            value={issue.milestone_id}
+            onChange={onMilestoneChange}
+            disabled={isReadOnly}
+            size={pillVariant === "pill-sm" ? "sm" : "md"}
+            compact
+          />
+        </div>
       )}
     </>
   );
@@ -627,6 +648,10 @@ export const IssueProperties = observer(function IssueProperties(props: IIssuePr
         isReadOnly,
         onModuleChange: handleModule,
         onCycleChange: handleCycle,
+        onMilestoneChange: (milestoneId) => {
+          void handleUpdateIssue?.({ milestone_id: milestoneId });
+        },
+        workspaceSlug: workspaceSlug?.toString(),
         onEvent: handleEventPropagation,
       })}
 
