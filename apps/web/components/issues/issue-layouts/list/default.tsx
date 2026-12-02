@@ -163,7 +163,7 @@ export const List = observer(function List(props: IList) {
                         containerRef={containerRef}
                         selectionHelpers={helpers}
                         handleCollapsedGroups={handleCollapsedGroups}
-                        collapsedGroups={collapsedGroups}
+                        isExpanded={!collapsedGroups?.group_by.includes(group.id)}
                       />
                     ))}
                   </div>

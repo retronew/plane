@@ -143,7 +143,7 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
         key={`${issueId}`}
         root={containerRef}
         classNames="relative"
-        verticalOffset={100}
+        verticalOffset={250}
         defaultValue={shouldRenderByDefault || (issuesMap[issueId] ? isIssueNew(issuesMap[issueId]) : false)}
         placeholderChildren={<ListLoaderItemRow shouldAnimate={false} renderForPlaceHolder defaultPropertyCount={4} />}
         shouldRecordHeights={isMobile}

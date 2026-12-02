@@ -71,7 +71,8 @@ interface Props {
   loadMoreIssues: (groupId?: string) => void;
   selectionHelpers: TSelectionHelper;
   handleCollapsedGroups: (value: string) => void;
-  collapsedGroups: TIssueKanbanFilters;
+  collapsedGroups?: TIssueKanbanFilters;
+  isExpanded?: boolean;
 }
 
 // A shared empty list keeps the default stable for the shallow prop comparison in `observer`.
@@ -387,11 +388,12 @@ export const ListGroup = observer(function ListGroup(props: Props) {
     selectionHelpers,
     handleCollapsedGroups,
     collapsedGroups,
+    isExpanded: isExpandedProp,
   } = props;
 
   const [isDraggingOverColumn, setIsDraggingOverColumn] = useState(false);
   const [dragColumnOrientation, setDragColumnOrientation] = useState<TDragColumnOrientation>("justify-start");
-  const isExpanded = getIsGroupExpanded(collapsedGroups, group.id);
+  const isExpanded = isExpandedProp ?? (collapsedGroups ? getIsGroupExpanded(collapsedGroups, group.id) : true);
   const groupRef = useRef<HTMLDivElement | null>(null);
   const { t } = useTranslation();
   const projectState = useProjectState();
@@ -498,7 +500,7 @@ export const ListGroup = observer(function ListGroup(props: Props) {
       <Collapsible.Panel
         keepMounted
         inert={!shouldExpand}
-        className="motion-reduce:transition-none"
+        className="transition-none!"
         onTransitionEnd={finishVisibilityTransition}
         render={<CollapsiblePanel />}
       >
