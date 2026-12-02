@@ -60,6 +60,10 @@ app.conf.beat_schedule = {
         "task": "plane.bgtasks.issue_reminder_task.send_due_reminders",
         "schedule": crontab(minute=0),
     },
+    "auto-block-overdue-work-items": {
+        "task": "plane.bgtasks.issue_automation_task.auto_block_overdue_issues",
+        "schedule": crontab(minute="*/15"),
+    },
     "recover-workflow-runner-outbox": {
         "task": "plane.bgtasks.workflow_runner_task.dispatch_workflow_outbox",
         "schedule": crontab(minute="*"),

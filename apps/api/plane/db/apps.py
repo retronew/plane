@@ -9,9 +9,11 @@ class DbConfig(AppConfig):
     name = "plane.db"
 
     def ready(self):
+        from plane.services.auto_block import register_auto_block_signals
         from plane.services.workspace_sync import register_signals
 
         register_signals()
+        register_auto_block_signals()
         # Wrap outside model-specific save overrides (Issue.save locks rows and
         # allocates sequence numbers before calling its base implementation).
         # A base save hook alone would acquire the workspace lock too late.

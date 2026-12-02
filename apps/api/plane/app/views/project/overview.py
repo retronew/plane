@@ -57,6 +57,10 @@ PROJECT_ACTIVITY_FIELDS = (
     "remind_in",
     "remind_email_enabled",
     "remind_feishu_enabled",
+    "auto_block_overdue",
+    "auto_block_state",
+    "auto_block_project_status",
+    "auto_unblock_project_status",
     "timezone",
 )
 

@@ -1734,6 +1734,7 @@
       "restored": "{actor}恢复了工作项。",
       "archived": "{actor}归档了工作项。",
       "due_reminder": "工作项将于 {value} 到期",
+      "auto_blocked": "工作项已逾期（截止 {value}），已自动转为阻塞状态。",
       "intake_request_created": "{actor}提交了新的需求，等待您处理。",
       "assigned_to_you": "{actor}将工作项分配给了您。",
       "attachment_added": "{actor}为工作项添加了附件。",

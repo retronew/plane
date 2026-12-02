@@ -6,5 +6,5 @@
 
 export * from "./auto-close-automation";
 export * from "./auto-archive-automation";
-
 export * from "./auto-remind-automation";
+export * from "./auto-block-automation";

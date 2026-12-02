@@ -1734,6 +1734,7 @@
       "restored": "{actor} restored the work item.",
       "archived": "{actor} archived the work item.",
       "due_reminder": "This work item is due on {value}.",
+      "auto_blocked": "This work item is overdue (due {value}) and was automatically moved to Blocked.",
       "intake_request_created": "{actor} submitted a request for triage.",
       "assigned_to_you": "{actor} assigned the work item to you.",
       "attachment_added": "{actor} added an attachment to the work item.",

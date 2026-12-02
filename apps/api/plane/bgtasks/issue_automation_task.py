@@ -31,6 +31,25 @@ def archive_and_close_old_issues():
     close_old_issues()
 
 
+@shared_task
+def auto_block_overdue_issues():
+    from plane.services.auto_block import auto_block_project_overdue_issues
+
+    try:
+        project_ids = Project.objects.filter(
+            auto_block_overdue=True,
+            archived_at__isnull=True,
+            deleted_at__isnull=True,
+        ).values_list("id", flat=True)
+        for project_id in project_ids:
+            try:
+                auto_block_project_overdue_issues(project_id)
+            except Exception as e:
+                log_exception(e)
+    except Exception as e:
+        log_exception(e)
+
+
 def archive_old_issues():
     try:
         # Get all the projects whose archive_in is greater than 0
