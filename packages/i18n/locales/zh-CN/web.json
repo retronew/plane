@@ -2117,6 +2117,8 @@
       "on_track": "进展顺利",
       "at_risk": "存在风险",
       "off_track": "偏离计划",
+      "blocked": "进展阻塞",
+      "paused": "项目暂停",
       "no_updates": "暂无项目更新。",
       "updates_disabled": "此功能尚未启用，您可以在项目设置中开启。",
       "turn_on_updates": "启用项目更新",

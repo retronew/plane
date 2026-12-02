@@ -24,6 +24,8 @@ class ProjectUpdate(ProjectBaseModel):
         ON_TRACK = "on_track", "On track"
         AT_RISK = "at_risk", "At risk"
         OFF_TRACK = "off_track", "Off track"
+        BLOCKED = "blocked", "Blocked"
+        PAUSED = "paused", "Paused"
 
     body = models.TextField()
     health = models.CharField(max_length=20, choices=Health.choices, default=Health.ON_TRACK)

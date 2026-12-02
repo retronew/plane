@@ -7,7 +7,7 @@
 import { type Dispatch, type ReactNode, type RefObject, type SetStateAction, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import Link from "next/link";
-import { Ellipsis } from "lucide-react";
+import { Ban, Ellipsis, PauseCircle } from "lucide-react";
 import {
   AddOutline,
   EditOutline,
@@ -51,16 +51,18 @@ type AllowPermissions = (
   projectId?: string
 ) => boolean;
 
-const healthOptions: TProjectUpdateHealth[] = ["on_track", "off_track", "at_risk"];
+const healthOptions: TProjectUpdateHealth[] = ["on_track", "off_track", "at_risk", "blocked", "paused"];
 const healthStyles = {
   on_track: { text: "text-label-emerald-text", icon: StatusOnTrack },
   at_risk: { text: "text-label-yellow-text", icon: StatusAtRisk },
   off_track: { text: "text-label-crimson-text", icon: StatusOffTrack },
+  blocked: { text: "text-label-crimson-text", icon: Ban },
+  paused: { text: "text-secondary", icon: PauseCircle },
 };
 
 function HealthIcon({ health, compact = false }: { health: TProjectUpdateHealth; compact?: boolean }) {
-  const Icon = healthStyles[health].icon;
-  return <Icon className={compact ? "size-3.5" : "size-4"} />;
+  const { icon: Icon, text } = healthStyles[health];
+  return <Icon className={`${compact ? "size-3.5" : "size-4"} ${text}`} />;
 }
 
 function sortUpdates(updates: TProjectOverviewUpdate[], oldestFirst: boolean) {

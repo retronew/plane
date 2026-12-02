@@ -28,7 +28,7 @@ export type TProjectOverviewReaction = {
   actor: string;
   actor_detail: IUserLite | null;
 };
-export type TProjectUpdateHealth = "on_track" | "at_risk" | "off_track";
+export type TProjectUpdateHealth = "on_track" | "at_risk" | "off_track" | "blocked" | "paused";
 export type TProjectOverviewUpdate = {
   id: string;
   body: string;
