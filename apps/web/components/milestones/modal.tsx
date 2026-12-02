@@ -212,7 +212,7 @@ export const CreateUpdateMilestoneModal = observer(function CreateUpdateMileston
                       }}
                     >
                       <SelectTrigger size="md" width="fit" aria-label={t("web.milestones.status")} />
-                      <SelectContent sizing="anchor-fixed">
+                      <SelectContent className="min-w-36">
                         <SelectList>
                           {STATUS_OPTIONS.map((s) => (
                             <SelectItem key={s} value={s} label={statusLabel(s)} />
