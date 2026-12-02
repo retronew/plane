@@ -103,7 +103,7 @@ export const ProjectLayouts = observer(function ProjectLayouts({
         project={item.project}
         compact={layout === "list"}
         wrapProperties={layout === "board"}
-        className={layout === "board" ? "bg-layer-2 hover:bg-layer-2-hover" : undefined}
+        className={layout === "board" ? "bg-layer-2 hover:bg-layer-2-hover" : layout === "list" ? "pl-11" : undefined}
       />
     ),
   };
