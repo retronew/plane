@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createPlateEditor } from "platejs/react";
-import { YjsEditor, yTextToSlateElement } from "@slate-yjs/core";
+import { YjsEditor, slateNodesToInsertDelta, yTextToSlateElement } from "@slate-yjs/core";
 import * as Y from "yjs";
+import { htmlToSlate } from "../plate-headless";
 import { bindComparisonEditor, replaceSharedValue } from "./collaboration";
 import { comparisonPlugins } from "./plate-kit";
 import { executeSlashCommand, getSlashMatch } from "./slash-menu";
@@ -171,5 +172,40 @@ describe("comparison collaboration", () => {
     sync(a.doc, b.doc);
     expect(text(a.editor)).toBe("BbaseA");
     expect(text(b.editor)).toBe("BbaseA");
+  });
+  it.each([
+    ["ordered list", "<p>Intro</p><ol><li>First</li><li>Second</li><li>Third</li></ol>"],
+    ["ordered list with custom start", '<ol start="3"><li>Third</li><li>Fourth</li></ol>'],
+    ["nested ordered list", "<ol><li>Outer 1<ol><li>Inner 1</li><li>Inner 2</li></ol></li><li>Outer 2</li></ol>"],
+    ["unordered list", "<ul><li>Alpha</li><li>Beta</li></ul>"],
+    [
+      "task list",
+      '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Todo</p></li><li data-type="taskItem" data-checked="true"><p>Done</p></li></ul>',
+    ],
+    [
+      "div-wrapped heading and ordered list",
+      "<div><h2>目标</h2><p>正文</p><ol><li>第一项</li><li>第二项</li></ol></div>",
+    ],
+  ])("does not emit spurious Yjs normalization updates on read-only connect for %s", (_label, html) => {
+    const server = new Y.Doc();
+    server.get("content", Y.XmlText).applyDelta(slateNodesToInsertDelta(htmlToSlate(html)));
+    cleanup.push(() => server.destroy());
+
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(server));
+    const localUpdates: Uint8Array[] = [];
+    doc.on("update", (update, origin) => {
+      if (origin !== "remote-sync") localUpdates.push(update);
+    });
+    const editor = bindComparisonEditor(createPlateEditor({ plugins: comparisonPlugins, nodeId: true }), doc);
+    YjsEditor.connect(editor);
+    YjsEditor.flushLocalChanges(editor);
+    cleanup.push(() => {
+      YjsEditor.disconnect(editor);
+      editor.undoManager.destroy();
+      doc.destroy();
+    });
+
+    expect(localUpdates).toHaveLength(0);
   });
 });

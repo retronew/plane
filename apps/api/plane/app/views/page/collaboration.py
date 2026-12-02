@@ -107,8 +107,10 @@ class PageCollaborationEndpoint(BaseAPIView):
                     page = serializer.save()
                 finally:
                     collaboration_projection.reset(token)
-                document.contributors = sorted(str(user_id) for user_id in contributors)
-                if previous_html != page.description_html:
+                is_migration = data.get("skip_activity", False)
+                if not is_migration:
+                    document.contributors = sorted(str(user_id) for user_id in contributors)
+                if previous_html != page.description_html and not is_migration:
                     # Persist the precise snapshot in this transaction, never read a later edit in a task.
                     save_collaboration_history(page, request.user.pk, page=True)
                     current_html = page.description_html

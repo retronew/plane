@@ -43,6 +43,7 @@ class DocumentWriteSerializer(serializers.Serializer):
     source_hash = serializers.CharField(max_length=64, required=False)
     description_html = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
     contributors = serializers.ListField(child=serializers.UUIDField(), max_length=100, required=False)
+    skip_activity = serializers.BooleanField(required=False, default=False)
 
     def validate_state(self, value):
         try:
@@ -154,8 +155,10 @@ class IssueCollaborationEndpoint(BaseAPIView):
                     issue = serializer.save()
                 finally:
                     collaboration_projection.reset(token)
-                document.contributors = sorted(str(user_id) for user_id in contributors)
-                if previous_html != issue.description_html:
+                is_migration = data.get("skip_activity", False)
+                if not is_migration:
+                    document.contributors = sorted(str(user_id) for user_id in contributors)
+                if previous_html != issue.description_html and not is_migration:
                     # Capture this exact committed projection, not a later asynchronous read.
                     save_collaboration_history(issue, request.user.pk)
                     requested = {"description_html": issue.description_html}
