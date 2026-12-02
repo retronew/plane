@@ -56,6 +56,10 @@ export interface IProject extends IPartialProject {
   remind_in?: number;
   remind_email_enabled?: boolean;
   remind_feishu_enabled?: boolean;
+  auto_block_overdue?: boolean;
+  auto_block_state?: string | null;
+  auto_block_project_status?: string | null;
+  auto_unblock_project_status?: string | null;
   // only for uploading the cover image
   cover_image_asset?: null;
   cover_image?: string;

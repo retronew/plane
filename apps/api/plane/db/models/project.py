@@ -138,6 +138,28 @@ class Project(BaseModel):
     remind_in = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(7)])
     remind_email_enabled = models.BooleanField(default=True)
     remind_feishu_enabled = models.BooleanField(default=True)
+    auto_block_overdue = models.BooleanField(default=False)
+    auto_block_state = models.ForeignKey(
+        "db.State",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="auto_block_projects",
+    )
+    auto_block_project_status = models.ForeignKey(
+        "db.ProjectCategory",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="auto_block_status_projects",
+    )
+    auto_unblock_project_status = models.ForeignKey(
+        "db.ProjectCategory",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="auto_unblock_status_projects",
+    )
     logo_props = models.JSONField(default=dict)
     default_state = models.ForeignKey("db.State", on_delete=models.SET_NULL, null=True, related_name="default_state")
     archived_at = models.DateTimeField(null=True)

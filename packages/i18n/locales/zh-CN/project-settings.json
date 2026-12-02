@@ -216,6 +216,15 @@
         "days": "{count} 天",
         "email_label": "邮件通知",
         "in_app_always_on": "站内通知始终开启"
+      },
+      "auto-block": {
+        "title": "逾期自动阻塞",
+        "description": "当已设置截止日期的未开始或进行中工作项逾期时，自动将其与项目状态同步转为阻塞，并通知负责人和项目经理。",
+        "work_item_state": "阻塞工作项状态",
+        "project_blocked_status": "阻塞项目状态",
+        "project_restore_status": "解除阻塞后恢复的项目状态",
+        "auto_detect": "自动匹配",
+        "hint": "每个项目同时仅自动阻塞 1 个工作项（阻塞栏最多存在 1 个任务项）；阻塞栏清零后，项目状态将自动恢复为所选的进行中状态。"
       }
     },
     "empty_state": {

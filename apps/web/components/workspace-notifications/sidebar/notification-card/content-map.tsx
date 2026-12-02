@@ -81,6 +81,10 @@ export const BASE_NOTIFICATION_CONTENT_MAP: TNotificationContentMap = {
     translationKey: "due_reminder",
     value: newValue ? renderFormattedDate(newValue) : undefined,
   }),
+  auto_blocked: ({ newValue }) => ({
+    translationKey: "auto_blocked",
+    value: newValue ? renderFormattedDate(newValue) : undefined,
+  }),
   intake_created: () => ({ translationKey: "intake_request_created" }),
   attachment: ({ verb }) => ({ translationKey: verb === "deleted" ? "attachment_removed" : "attachment_added" }),
   description: ({ newValue }) => ({ translationKey: "description", value: stripAndTruncateHTML(newValue || "", 55) }),

@@ -216,6 +216,15 @@
         "days": "{count} days",
         "email_label": "Email notifications",
         "in_app_always_on": "In-app reminders are always enabled."
+      },
+      "auto-block": {
+        "title": "Auto-block overdue work items",
+        "description": "Automatically move an overdue unstarted or in-progress work item to Blocked, sync the project status to Blocked, and notify assignees and the project lead.",
+        "work_item_state": "Blocked work item state",
+        "project_blocked_status": "Blocked project status",
+        "project_restore_status": "Project status after unblocking",
+        "auto_detect": "Auto-detect",
+        "hint": "At most one work item per project is auto-blocked at a time. When the blocked column becomes empty, the project status automatically returns to the restore status."
       }
     },
     "empty_state": {

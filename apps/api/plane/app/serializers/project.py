@@ -106,12 +106,27 @@ class ProjectSerializer(BaseSerializer):
             raise serializers.ValidationError("Choose a cancelled state from this project.")
         return value
 
+    def validate_auto_block_state(self, value):
+        if value is not None and (self.instance is None or value.project_id != self.instance.id):
+            raise serializers.ValidationError("Choose a state from this project.")
+        return value
+
     def validate(self, data):
         if self.instance and "template_configuration" in data:
             raise serializers.ValidationError({"template_configuration": "Only supported when creating a project."})
         workspace_id = self.context.get("workspace_id") or (self.instance.workspace_id if self.instance else None)
         if data.get("status") and (data["status"].workspace_id != workspace_id or data["status"].kind != "status"):
             raise serializers.ValidationError({"status": "Invalid workspace project status."})
+        if data.get("auto_block_project_status") and (
+            data["auto_block_project_status"].workspace_id != workspace_id
+            or data["auto_block_project_status"].kind != "status"
+        ):
+            raise serializers.ValidationError({"auto_block_project_status": "Invalid workspace project status."})
+        if data.get("auto_unblock_project_status") and (
+            data["auto_unblock_project_status"].workspace_id != workspace_id
+            or data["auto_unblock_project_status"].kind != "status"
+        ):
+            raise serializers.ValidationError({"auto_unblock_project_status": "Invalid workspace project status."})
         if any(label.workspace_id != workspace_id or label.kind != "label" for label in data.get("labels", [])):
             raise serializers.ValidationError({"labels": "Invalid workspace project labels."})
         start_date = data.get("start_date", self.instance.start_date if self.instance else None)
