@@ -106,17 +106,14 @@ function getDefaultLabelOptions<T>(labelIds: string[] | undefined, labelMap: Rec
   );
 }
 
-const LEGACY_COUNT_CHIP_CLASSNAME =
-  "flex h-5 flex-shrink-0 items-center justify-center gap-2 overflow-hidden rounded-sm border-[0.5px] border-strong px-2.5 py-1";
-
 function getLayoutMetrics(activeLayout: string) {
   const isKanban = activeLayout === "Kanban";
   return {
     pillVariant: isKanban ? ("pill-md" as const) : ("pill-sm" as const),
     avatarVariant: isKanban ? ("avatar-group-md" as const) : ("avatar-group-sm" as const),
     propertyHeight: isKanban ? "h-6" : "h-5",
-    // board cards render count badges as the same pill as every other property
-    countChipClassName: isKanban ? getPillButtonClassName("md") : LEGACY_COUNT_CHIP_CLASSNAME,
+    // render count & duration chips with the same pill chrome as surrounding properties
+    countChipClassName: getPillButtonClassName(isKanban ? "md" : "sm"),
     // board cards show the assignee as the avatar in their header instead
     showAssignee: !isKanban,
   };

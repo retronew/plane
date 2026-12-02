@@ -4,9 +4,9 @@
  * See the LICENSE file for details.
  */
 
-import { Timer } from "lucide-react";
 import { observer } from "mobx-react";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
+import { TimeInStateOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
 import type { TIssue, TStateGroups } from "@plane/types";
 import { cn, formatCompactDate, getDate } from "@plane/utils";
@@ -64,14 +64,14 @@ export const TimeInStatusProperty = observer(function TimeInStatusProperty({
     <Tooltip label={label} layout="stacked" disabled={isMobile}>
       {/* oxlint-disable-next-line jsx_a11y/click-events-have-key-events oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
       <div
-        className={cn(chipClassName, "max-w-full min-w-0 flex-shrink-0 cursor-default text-secondary")}
+        className={cn(chipClassName, "max-w-full min-w-0 shrink-0 cursor-default")}
         data-testid="time-in-status"
         onClick={(e) => {
           e.stopPropagation();
           e.preventDefault();
         }}
       >
-        <Timer className="h-3 w-3 flex-shrink-0" />
+        <TimeInStateOutline className="size-3.5 shrink-0 text-tertiary" />
         <span className="truncate tabular-nums">{displayedDuration}</span>
       </div>
     </Tooltip>
