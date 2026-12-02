@@ -40,6 +40,7 @@ from plane.db.models import (
     IssueVote,
     IssueRelation,
     State,
+    ProjectMilestone,
     IssueVersion,
     IssueDescriptionVersion,
     ProjectMember,
@@ -98,6 +99,9 @@ class IssueCreateSerializer(WorkflowIssueWriteMixin, BaseSerializer):
     )
     parent_id = serializers.PrimaryKeyRelatedField(
         source="parent", queryset=Issue.objects.all(), required=False, allow_null=True
+    )
+    milestone_id = serializers.PrimaryKeyRelatedField(
+        source="milestone", queryset=ProjectMilestone.objects.all(), required=False, allow_null=True
     )
     label_ids = serializers.ListField(
         child=serializers.PrimaryKeyRelatedField(queryset=Label.objects.all()),
@@ -864,6 +868,7 @@ class IssueSerializer(DynamicBaseSerializer):
             "link_count",
             "is_draft",
             "is_milestone",
+            "milestone_id",
             "archived_at",
         ]
         read_only_fields = fields
@@ -918,6 +923,7 @@ class IssueListDetailSerializer(serializers.Serializer):
             "updated_by": instance.updated_by_id,
             "is_draft": instance.is_draft,
             "is_milestone": instance.is_milestone,
+            "milestone_id": instance.milestone_id,
             "archived_at": instance.archived_at,
             # Computed fields
             "cycle_id": instance.cycle_id,

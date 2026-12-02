@@ -113,6 +113,7 @@ from .custom_property import ProjectCustomProperty, CustomPropertyOption, IssueT
 from .recent_visit import UserRecentVisit
 
 from .label import Label
+from .milestone import ProjectMilestone
 
 from .device import Device, DeviceSession
 

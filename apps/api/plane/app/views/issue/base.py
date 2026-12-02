@@ -205,6 +205,7 @@ class IssueListEndpoint(BaseAPIView):
                 "link_count",
                 "is_draft",
                 "is_milestone",
+                "milestone_id",
                 "archived_at",
                 "deleted_at",
             )
@@ -477,6 +478,7 @@ class IssueViewSet(BaseViewSet):
                     "link_count",
                     "is_draft",
                     "is_milestone",
+                "milestone_id",
                     "archived_at",
                     "deleted_at",
                 )
@@ -910,6 +912,7 @@ class IssuePaginatedViewSet(BaseViewSet):
             "updated_by",
             "is_draft",
             "is_milestone",
+            "milestone_id",
             "archived_at",
             "module_ids",
             "label_ids",

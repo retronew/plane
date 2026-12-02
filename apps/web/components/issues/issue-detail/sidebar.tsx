@@ -32,6 +32,8 @@ import { MemberSelect } from "@/components/dropdowns/member/member-select";
 import { PrioritySelect } from "@/components/dropdowns/priority/priority-select";
 import { StateSelect } from "@/components/dropdowns/state/state-select";
 import { IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
+import { MilestoneSelect } from "@/components/issues/milestone-select";
+import { Flag } from "lucide-react";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -261,6 +263,21 @@ export const IssueDetailsSidebar = observer(function IssueDetailsSidebar(props: 
                 }}
               />
             </SidebarPropertyListItem>
+            {projectDetails?.milestone_view && (
+              <SidebarPropertyListItem icon={Flag} label={t("web.milestones.singular")}>
+                <MilestoneSelect
+                  workspaceSlug={workspaceSlug}
+                  projectId={projectId}
+                  value={issue?.milestone_id}
+                  disabled={!isEditable}
+                  onChange={(milestoneId) => {
+                    void issueOperations.update(workspaceSlug, projectId, issueId, {
+                      milestone_id: milestoneId,
+                    });
+                  }}
+                />
+              </SidebarPropertyListItem>
+            )}
             <IssueCustomProperties
               workspaceSlug={workspaceSlug}
               projectId={projectId}

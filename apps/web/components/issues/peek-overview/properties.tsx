@@ -33,6 +33,8 @@ import { PrioritySelect } from "@/components/dropdowns/priority/priority-select"
 import { StateSelect } from "@/components/dropdowns/state/state-select";
 import { SidebarPropertyListItem } from "@/components/common/layout/sidebar/property-list-item";
 import { IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
+import { MilestoneSelect } from "@/components/issues/milestone-select";
+import { Flag } from "lucide-react";
 // helpers
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useMember } from "@/hooks/store/use-member";
@@ -304,6 +306,21 @@ export const PeekOverviewProperties = observer(function PeekOverviewProperties(p
             }}
           />
         </SidebarPropertyListItem>
+        {projectDetails?.milestone_view && (
+          <SidebarPropertyListItem variant={propertyVariant} icon={Flag} label={t("web.milestones.singular")}>
+            <MilestoneSelect
+              workspaceSlug={workspaceSlug}
+              projectId={projectId}
+              value={issue.milestone_id}
+              disabled={disabled}
+              onChange={(milestoneId) => {
+                void issueOperations.update(workspaceSlug, projectId, issueId, {
+                  milestone_id: milestoneId,
+                });
+              }}
+            />
+          </SidebarPropertyListItem>
+        )}
         <IssueCustomProperties
           workspaceSlug={workspaceSlug}
           projectId={projectId}

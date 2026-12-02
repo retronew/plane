@@ -473,14 +473,14 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
       <Row
         ref={issueRef}
         data-issue-list-row=""
-        data-issue-milestone={issue.is_milestone ? "true" : undefined}
+        data-issue-milestone={issue.is_milestone || issue.milestone_id ? "true" : undefined}
         className={getRowClassName({
           isIssuePeeked,
           isIssuePeekedHere,
           isIssueActive,
           isIssueSelected,
           isCurrentBlockDragging,
-          isMilestone: Boolean(issue.is_milestone),
+          isMilestone: Boolean(issue.is_milestone || issue.milestone_id),
           isSidebarCollapsed,
         })}
         onDragStart={() => {

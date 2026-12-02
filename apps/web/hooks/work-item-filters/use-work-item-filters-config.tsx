@@ -5,7 +5,8 @@
  */
 
 import { useCallback, useMemo } from "react";
-import { MessageSquare } from "lucide-react";
+import { Flag, MessageSquare } from "lucide-react";
+import { projectMilestoneService } from "@/services/project/project-milestone.service";
 import {
   AtOutline,
   CalendarOutline,
@@ -342,6 +343,37 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
     [isFilterEnabled, members, operatorConfigs, t]
   );
 
+  // milestone filter config (project-scoped, only when project milestone_view is enabled)
+  const currentProject = projectId ? getProjectById(projectId) : undefined;
+  const milestoneFilterConfig = useMemo<TFilterConfig<TWorkItemFilterProperty>>(
+    () => ({
+      id: "milestone_id",
+      label: t("web.milestones.singular"),
+      icon: Flag,
+      isEnabled: isFilterEnabled("milestone_id") && Boolean(projectId && currentProject?.milestone_view),
+      supportedOperatorConfigsMap: new Map([
+        [
+          COMPARISON_OPERATOR.IN,
+          {
+            type: FILTER_FIELD_TYPE.MULTI_SELECT,
+            isOperatorEnabled: true,
+            singleValueOperator: COMPARISON_OPERATOR.EXACT,
+            getOptions: async () => {
+              if (!workspaceSlug || !projectId) return [];
+              const items = await projectMilestoneService.list(workspaceSlug, projectId);
+              return items.map((m) => ({
+                value: m.id,
+                label: m.name,
+                icon: <Flag className="size-3 text-[#d97706]" />,
+              }));
+            },
+          },
+        ],
+      ]),
+    }),
+    [currentProject?.milestone_view, isFilterEnabled, projectId, t, workspaceSlug]
+  );
+
   // priority filter config
   const priorityFilterConfig = useMemo(
     () =>
@@ -534,6 +566,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       subscriberFilterConfig,
       hasCommentsFilterConfig,
       commentedByFilterConfig,
+      milestoneFilterConfig,
     ],
     [
       textConfigs,
@@ -555,6 +588,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       subscriberFilterConfig,
       hasCommentsFilterConfig,
       commentedByFilterConfig,
+      milestoneFilterConfig,
     ]
   );
 
@@ -568,6 +602,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       label_id: labelFilterConfig,
       cycle_id: workspaceRelationConfigs[0],
       module_id: workspaceRelationConfigs[1],
+      milestone_id: milestoneFilterConfig,
       name: textConfigs[0],
       text: textConfigs[1],
       assignee_id: assigneeFilterConfig,
@@ -597,6 +632,7 @@ export const useWorkItemFiltersConfig = (props: TUseWorkItemFiltersConfigProps):
       subscriberFilterConfig,
       hasCommentsFilterConfig,
       commentedByFilterConfig,
+      milestoneFilterConfig,
       priorityFilterConfig,
       startDateFilterConfig,
       targetDateFilterConfig,

@@ -45,6 +45,7 @@ class ViewIssueListSerializer(serializers.Serializer):
             "link_count": instance.link_count,
             "is_draft": instance.is_draft,
             "is_milestone": instance.is_milestone,
+            "milestone_id": instance.milestone_id,
             "archived_at": instance.archived_at,
             "state__group": instance.state.group if instance.state else None,
             "assignee_ids": self.get_assignee_ids(instance),

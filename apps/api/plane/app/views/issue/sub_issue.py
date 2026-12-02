@@ -221,6 +221,7 @@ class SubIssuesEndpoint(BaseAPIView):
                 "link_count",
                 "is_draft",
                 "is_milestone",
+                "milestone_id",
                 "archived_at",
                 "state_group",
             )

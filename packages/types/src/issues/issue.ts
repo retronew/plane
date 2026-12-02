@@ -83,6 +83,7 @@ export type TBaseIssue = {
   is_draft: boolean;
   is_intake?: boolean;
   is_milestone?: boolean;
+  milestone_id?: string | null;
 };
 
 type IssueRelation = {

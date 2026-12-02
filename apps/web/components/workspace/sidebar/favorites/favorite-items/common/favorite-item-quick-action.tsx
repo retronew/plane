@@ -6,6 +6,7 @@ import { ActionMenuContent as MenuContent, FavoriteStarIcon } from "@plane/block
  */
 
 import React from "react";
+import { Flag } from "lucide-react";
 import { observer } from "mobx-react";
 import { useParams, useRouter } from "next/navigation";
 import { Icon } from "@makeplane/propel/components/icon";
@@ -102,6 +103,13 @@ export const FavoriteItemQuickAction = observer(function FavoriteItemQuickAction
             href: `/${slug}/projects/${projectId}/modules`,
             icon: ModuleOutline,
             show: Boolean(project.module_view) && canViewMemberNav,
+          },
+          {
+            key: "milestones",
+            label: t("sidebar.milestones"),
+            href: `/${slug}/projects/${projectId}/milestones`,
+            icon: Flag,
+            show: Boolean(project.milestone_view) && canViewGuestNav,
           },
           {
             key: "views",

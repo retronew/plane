@@ -213,6 +213,9 @@ class IssueFilterSet(BaseFilterSet):
     commented_by_id = filters.UUIDFilter(method="filter_commented_by_id")
     commented_by_id__in = UUIDInFilter(method="filter_commented_by_id_in", lookup_expr="in")
 
+    milestone_id = filters.UUIDFilter(field_name="milestone_id")
+    milestone_id__in = UUIDInFilter(field_name="milestone_id", lookup_expr="in")
+
     # created_at / updated_at are DateTimeFields, but the UI sends a bare calendar
     # date (yyyy-MM-dd, e.g. {"created_at__exact": "2026-07-30"}). An `exact` lookup
     # coerces that to midnight, so the filter only matched rows stamped exactly

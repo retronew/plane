@@ -132,6 +132,7 @@ def issue_on_results(
         "link_count",
         "is_draft",
         "is_milestone",
+        "milestone_id",
         "archived_at",
         "state__group",
         "description_excerpt",
