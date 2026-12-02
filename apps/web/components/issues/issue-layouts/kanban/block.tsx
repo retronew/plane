@@ -428,7 +428,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
           }}
           className={cn(
             "relative block w-full rounded-xl border border-transparent bg-layer-2 p-2.5 pb-2 text-body-xs-regular shadow-raised-100 outline-[0.5px] outline-transparent transition-[box-shadow,border-color] hover:shadow-raised-200",
-            issue.is_milestone && !getIsIssuePeeked(issue.id) && ISSUE_MILESTONE_CARD_CLASS,
+            (issue.is_milestone || issue.milestone_id) && !getIsIssuePeeked(issue.id) && ISSUE_MILESTONE_CARD_CLASS,
             { "hover:cursor-pointer": isDragAllowed },
             // open in peek: no outline; the card lifts, takes a faint accent wash and grows an accent bar on its
             // leading edge, the way a selected row reads in a list

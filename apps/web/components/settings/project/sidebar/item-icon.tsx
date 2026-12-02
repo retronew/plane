@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import { Code2, type LucideIcon } from "lucide-react";
+import { Code2, Flag, type LucideIcon } from "lucide-react";
 import {
   CyclesOutline,
   EstimateOutline,
@@ -31,6 +31,7 @@ export const PROJECT_SETTINGS_ICONS: Record<TProjectSettingsTabs, LucideIcon | R
   members: MembersOutline,
   features_cycles: CyclesOutline,
   features_modules: ModuleOutline,
+  features_milestones: Flag,
   features_views: ViewsOutline,
   features_pages: PagesOutline,
   features_intake: IntakeOutline,

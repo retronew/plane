@@ -110,7 +110,7 @@ export const SpreadsheetIssueRow = observer(function SpreadsheetIssueRow(props: 
         }
         classNames={cn(
           "bg-surface-1 transition-[background-color]",
-          issue.is_milestone && !isIssueSelected && ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
+          (issue.is_milestone || issue.milestone_id) && !isIssueSelected && ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
           {
             "group selected-issue-row": isIssueSelected,
             "outline outline-1 -outline-offset-1 outline-strong": isIssueActive,
@@ -371,7 +371,7 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
         style={{ boxShadow: isScrolled.current ? "var(--shadow-direction-right)" : undefined }}
         className={cn(
           "group/list-block relative left-0 z-10 max-w-lg border-r border-b border-subtle bg-surface-1 md:sticky",
-          issueDetail.is_milestone && !isIssueSelected && ISSUE_MILESTONE_ROW_CLASS
+          (issueDetail.is_milestone || issueDetail.milestone_id) && !isIssueSelected && ISSUE_MILESTONE_ROW_CLASS
         )}
       >
         <ControlLink

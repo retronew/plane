@@ -111,6 +111,7 @@ export const WORK_ITEM_FILTER_PROPERTY_KEYS = [
   "state_id",
   "cycle_id",
   "module_id",
+  "milestone_id",
   "project_id",
   "excluded_project_id",
   "has_comments",

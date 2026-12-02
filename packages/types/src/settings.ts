@@ -40,6 +40,7 @@ export type TProjectSettingsTabs =
   | "members"
   | "features_cycles"
   | "features_modules"
+  | "features_milestones"
   | "features_views"
   | "features_pages"
   | "features_intake"

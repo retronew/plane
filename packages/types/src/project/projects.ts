@@ -26,6 +26,7 @@ export interface IPartialProject {
   archived_at: string | null;
   workspace: IWorkspace | string;
   cycle_view: boolean;
+  milestone_view?: boolean;
   issue_views_view: boolean;
   module_view: boolean;
   page_view: boolean;
