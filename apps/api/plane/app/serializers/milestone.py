@@ -27,6 +27,7 @@ class ProjectMilestoneSerializer(BaseSerializer):
             "description",
             "target_date",
             "status",
+            "color",
             "sort_order",
             "created_at",
             "updated_at",
@@ -48,6 +49,14 @@ class ProjectMilestoneSerializer(BaseSerializer):
             "created_by",
             "updated_by",
         ]
+
+    def validate_color(self, value):
+        cleaned = (value or "").strip()
+        if not cleaned:
+            return "#f59e0b"
+        if not cleaned.startswith("#") or len(cleaned) not in (4, 7):
+            raise serializers.ValidationError("Color must be a valid hex value (e.g. #f59e0b).")
+        return cleaned
 
     def validate_name(self, value):
         cleaned = value.strip()

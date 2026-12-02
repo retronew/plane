@@ -492,7 +492,9 @@
       "create": "Create milestone",
       "filter_all": "All statuses",
       "sort_manual": "Manual order",
-      "sort_progress": "Progress"
+      "sort_progress": "Progress",
+      "color": "Color",
+      "highlight_color": "Milestone highlight color"
     },
     "projects": "Projects",
     "properties": "Properties",

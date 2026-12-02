@@ -1,8 +1,16 @@
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
+import { useParams } from "next/navigation";
+import useSWR from "swr";
 import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { DiamondFilled, DiamondOutline } from "@makeplane/propel/icons";
 import { useTranslation } from "@plane/i18n";
+import type { IProjectMilestone, TIssue } from "@plane/types";
 import { cn } from "@plane/utils";
+import { useIssues } from "@/hooks/store/use-issues";
+import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
+import { projectMilestonesKey, projectMilestoneService } from "@/services/project/project-milestone.service";
+
+export const DEFAULT_MILESTONE_COLOR = "#f59e0b";
 
 /** Warm amber highlight for key milestone rows in List & Spreadsheet views (light & dark safe). */
 export const ISSUE_MILESTONE_ROW_CLASS =
@@ -15,6 +23,86 @@ export const ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS =
 /** Warm amber card highlight for key milestones in Kanban view. */
 export const ISSUE_MILESTONE_CARD_CLASS =
   "bg-[#fef9e7]! border-[#f59e0b]/45! dark:bg-[#f59e0b]/12! dark:border-[#f59e0b]/40!";
+
+export function getMilestoneHighlightStyle(
+  color: string | null | undefined,
+  variant: "row" | "card" | "spreadsheet"
+): CSSProperties | undefined {
+  const c = color?.trim();
+  if (!c) return undefined;
+  const bg = `color-mix(in srgb, ${c} 11%, transparent)`;
+  if (variant === "card") {
+    return {
+      backgroundColor: bg,
+      borderColor: `color-mix(in srgb, ${c} 45%, transparent)`,
+    };
+  }
+  if (variant === "spreadsheet") {
+    return { backgroundColor: bg };
+  }
+  return {
+    backgroundColor: bg,
+    boxShadow: `inset 3px 0 0 0 ${c}`,
+  };
+}
+
+export function useIssueMilestoneHighlight(
+  issue: Pick<TIssue, "project_id" | "is_milestone" | "milestone_id"> | undefined,
+  suppressed = false
+): {
+  active: boolean;
+  color: string | null;
+  rowStyle: CSSProperties | undefined;
+  cardStyle: CSSProperties | undefined;
+  spreadsheetStyle: CSSProperties | undefined;
+} {
+  const { workspaceSlug } = useParams();
+  const storeType = useIssueStoreType();
+  const {
+    issuesFilter: { issueFilters },
+  } = useIssues(storeType);
+
+  const highlightEnabled = issueFilters?.displayFilters?.milestone_highlight ?? true;
+  const slug = workspaceSlug?.toString();
+  const projectId = issue?.project_id ?? undefined;
+  const hasLinkedMilestone = Boolean(issue?.milestone_id);
+
+  const { data: milestones = [] } = useSWR<IProjectMilestone[]>(
+    highlightEnabled && !suppressed && hasLinkedMilestone && slug && projectId
+      ? projectMilestonesKey(slug, projectId)
+      : null,
+    () => (slug && projectId ? projectMilestoneService.list(slug, projectId) : Promise.resolve([])),
+    { revalidateOnFocus: false }
+  );
+
+  if (!issue || suppressed || !highlightEnabled) {
+    return { active: false, color: null, rowStyle: undefined, cardStyle: undefined, spreadsheetStyle: undefined };
+  }
+
+  if (issue.milestone_id) {
+    const linked = milestones.find((m) => m.id === issue.milestone_id);
+    const color = linked?.color || DEFAULT_MILESTONE_COLOR;
+    return {
+      active: true,
+      color,
+      rowStyle: getMilestoneHighlightStyle(color, "row"),
+      cardStyle: getMilestoneHighlightStyle(color, "card"),
+      spreadsheetStyle: getMilestoneHighlightStyle(color, "spreadsheet"),
+    };
+  }
+
+  if (issue.is_milestone) {
+    return {
+      active: true,
+      color: DEFAULT_MILESTONE_COLOR,
+      rowStyle: getMilestoneHighlightStyle(DEFAULT_MILESTONE_COLOR, "row"),
+      cardStyle: getMilestoneHighlightStyle(DEFAULT_MILESTONE_COLOR, "card"),
+      spreadsheetStyle: getMilestoneHighlightStyle(DEFAULT_MILESTONE_COLOR, "spreadsheet"),
+    };
+  }
+
+  return { active: false, color: null, rowStyle: undefined, cardStyle: undefined, spreadsheetStyle: undefined };
+}
 
 type IssueMilestoneToggleProps = {
   isMilestone: boolean;

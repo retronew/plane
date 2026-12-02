@@ -26,7 +26,7 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import { IssueProperties } from "@/components/issues/issue-layouts/properties";
-import { ISSUE_MILESTONE_ROW_CLASS, IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
+import { IssueMilestoneToggle, useIssueMilestoneHighlight } from "@/components/issues/milestone-toggle";
 // hooks
 import { useAppTheme } from "@/hooks/store/use-app-theme";
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
@@ -103,12 +103,10 @@ function getRowClassName({
   isIssueActive,
   isIssueSelected,
   isCurrentBlockDragging,
-  isMilestone,
   isSidebarCollapsed,
-}: TRowClassNameArgs) {
+}: Omit<TRowClassNameArgs, "isMilestone">) {
   return cn(
     "group/list-block relative flex min-h-11 flex-col gap-2 bg-layer-transparent py-1 text-13 transition-colors hover:bg-layer-transparent-hover",
-    isMilestone && !isIssueSelected && !isCurrentBlockDragging && ISSUE_MILESTONE_ROW_CLASS,
     {
       "border-accent-strong": isIssuePeekedHere,
       "border-strong-1": isIssueActive,
@@ -441,10 +439,12 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
     setIsCurrentBlockDragging,
   });
 
+  const isIssueSelected = issue ? selectionHelpers.getIsEntitySelected(issue.id) : false;
+  const milestoneHighlight = useIssueMilestoneHighlight(issue, isIssueSelected || isCurrentBlockDragging);
+
   if (!issue) return null;
 
   const projectIdentifier = getProjectIdentifierById(issue.project_id);
-  const isIssueSelected = selectionHelpers.getIsEntitySelected(issue.id);
   const isIssueActive = selectionHelpers.getIsEntityActive(issue.id);
   const canSelectIssues = canEditIssueProperties && !selectionHelpers.isSelectionDisabled;
   const isIssuePeeked = getIsIssuePeeked(issue.id);
@@ -473,14 +473,14 @@ export const IssueBlock = observer(function IssueBlock(props: IssueBlockProps) {
       <Row
         ref={issueRef}
         data-issue-list-row=""
-        data-issue-milestone={issue.is_milestone || issue.milestone_id ? "true" : undefined}
+        data-issue-milestone={milestoneHighlight.active ? "true" : undefined}
+        style={milestoneHighlight.rowStyle}
         className={getRowClassName({
           isIssuePeeked,
           isIssuePeekedHere,
           isIssueActive,
           isIssueSelected,
           isCurrentBlockDragging,
-          isMilestone: Boolean(issue.is_milestone || issue.milestone_id),
           isSidebarCollapsed,
         })}
         onDragStart={() => {

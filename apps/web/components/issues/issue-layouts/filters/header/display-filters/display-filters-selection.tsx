@@ -5,6 +5,7 @@
  */
 import { observer } from "mobx-react";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { Flag } from "lucide-react";
 import {
   MenuCheckboxItem,
   MenuGroup,
@@ -262,6 +263,13 @@ const DisplayExtras = observer(function DisplayExtras({
           onCheckedChange={(show_empty_groups) => onUpdate({ show_empty_groups })}
         />
       )}
+      <MenuCheckboxItem
+        label={t("web.milestones.highlight_color")}
+        icon={<Flag className="size-3.5 text-tertiary" />}
+        checked={displayFilters?.milestone_highlight ?? true}
+        closeOnClick={false}
+        onCheckedChange={(milestone_highlight) => onUpdate({ milestone_highlight })}
+      />
     </>
   );
 });
@@ -335,12 +343,8 @@ export const DisplayFiltersSelection = observer(function DisplayFiltersSelection
         />
       )}
 
-      {extras.length > 0 && (
-        <>
-          {(properties.length > 0 || groups.length > 0 || orders.length > 0) && <MenuSeparator />}
-          <DisplayExtras extras={extras} displayFilters={displayFilters} onUpdate={handleDisplayFiltersUpdate} t={t} />
-        </>
-      )}
+      {(properties.length > 0 || groups.length > 0 || orders.length > 0) && <MenuSeparator />}
+      <DisplayExtras extras={extras} displayFilters={displayFilters} onUpdate={handleDisplayFiltersUpdate} t={t} />
     </div>
   );
 });

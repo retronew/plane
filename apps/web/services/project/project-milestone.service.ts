@@ -13,6 +13,7 @@ export type TProjectMilestonePayload = {
   description?: string;
   target_date?: string | null;
   status?: TProjectMilestoneStatus;
+  color?: string;
   sort_order?: number;
 };
 

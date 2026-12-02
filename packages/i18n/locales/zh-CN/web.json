@@ -492,7 +492,9 @@
       "create": "创建里程碑",
       "filter_all": "全部状态",
       "sort_manual": "默认排序",
-      "sort_progress": "按进度"
+      "sort_progress": "按进度",
+      "color": "颜色",
+      "highlight_color": "里程碑高亮颜色"
     },
     "projects": "项目",
     "properties": "属性",

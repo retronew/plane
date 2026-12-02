@@ -21,7 +21,7 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 // components
 import { HIGHLIGHT_CLASS, getIssueBlockId } from "@/components/issues/issue-layouts/utils";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
-import { ISSUE_MILESTONE_CARD_CLASS, IssueMilestoneToggle } from "@/components/issues/milestone-toggle";
+import { IssueMilestoneToggle, useIssueMilestoneHighlight } from "@/components/issues/milestone-toggle";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useProject } from "@/hooks/store/use-project";
@@ -388,6 +388,8 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
     [props.hasRowWrapper, sortableRef]
   );
 
+  const milestoneHighlight = useIssueMilestoneHighlight(issue, issue ? getIsIssuePeeked(issue.id) : true);
+
   if (!issue) return null;
 
   return (
@@ -426,9 +428,9 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
             cardRef.current = element;
             handleRef(element);
           }}
+          style={milestoneHighlight.cardStyle}
           className={cn(
             "relative block w-full rounded-xl border border-transparent bg-layer-2 p-2.5 pb-2 text-body-xs-regular shadow-raised-100 outline-[0.5px] outline-transparent transition-[box-shadow,border-color] hover:shadow-raised-200",
-            (issue.is_milestone || issue.milestone_id) && !getIsIssuePeeked(issue.id) && ISSUE_MILESTONE_CARD_CLASS,
             { "hover:cursor-pointer": isDragAllowed },
             // open in peek: no outline; the card lifts, takes a faint accent wash and grows an accent bar on its
             // leading edge, the way a selected row reads in a list

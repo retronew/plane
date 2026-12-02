@@ -166,6 +166,7 @@ export interface IIssueDisplayFilterOptions {
   order_by?: TIssueOrderByOptions;
   show_empty_groups?: boolean;
   sub_issue?: boolean;
+  milestone_highlight?: boolean;
 }
 export interface IIssueDisplayProperties {
   assignee?: boolean;

@@ -15,13 +15,17 @@ import { projectMilestonesKey, projectMilestoneService } from "@/services/projec
 type MilestoneOption = {
   id: string;
   name: string;
+  color?: string;
   isNone?: boolean;
 };
 
 const NONE_ID = "__none__";
 
 const renderMilestoneIcon = (opt: MilestoneOption) => (
-  <Flag className={opt.isNone ? "size-3.5 text-tertiary" : "size-3.5 text-[#d97706]"} />
+  <Flag
+    className={opt.isNone ? "size-3.5 text-tertiary" : "size-3.5"}
+    style={opt.isNone ? undefined : { color: opt.color || "#f59e0b" }}
+  />
 );
 
 type Props = {
@@ -52,10 +56,15 @@ export const MilestoneSelect = observer(function MilestoneSelect({
   );
 
   const noneOption: MilestoneOption = { id: NONE_ID, name: t("web.milestones.none"), isNone: true };
-  const options: MilestoneOption[] = [noneOption, ...milestones.map((m) => ({ id: m.id, name: m.name }))];
+  const options: MilestoneOption[] = [
+    noneOption,
+    ...milestones.map((m) => ({ id: m.id, name: m.name, color: m.color })),
+  ];
 
   const selected = milestones.find((m) => m.id === value) ?? null;
-  const currentOption: MilestoneOption = selected ? { id: selected.id, name: selected.name } : noneOption;
+  const currentOption: MilestoneOption = selected
+    ? { id: selected.id, name: selected.name, color: selected.color }
+    : noneOption;
   const resolvedVariant: SelectVariant = variant ?? (compact || size === "sm" ? "pill-sm" : "pill-md");
   const placeholderLabel = compact ? t("web.milestones.singular") : t("web.milestones.none");
 

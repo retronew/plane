@@ -70,7 +70,13 @@ export const MilestoneCardItem = observer(function MilestoneCardItem({
         {/* Top banner matching ModuleCardItem */}
         <div className="relative flex h-[108px] shrink-0 flex-col justify-between overflow-hidden rounded-lg bg-layer-2 p-3">
           <span className="grid size-9 place-items-center rounded-md bg-layer-1">
-            <span className="grid size-8 place-items-center rounded-md bg-[#fef3c7]/70 text-[#d97706]">
+            <span
+              className="grid size-8 place-items-center rounded-md"
+              style={{
+                backgroundColor: `color-mix(in srgb, ${milestone.color || "#f59e0b"} 18%, transparent)`,
+                color: milestone.color || "#f59e0b",
+              }}
+            >
               <Flag className="size-4" />
             </span>
           </span>

@@ -22,11 +22,7 @@ import { cn, generateWorkItemLink } from "@plane/utils";
 import { MultipleSelectEntityAction } from "@/components/core/multiple-select";
 import RenderIfVisible from "@/components/core/render-if-visible-HOC";
 import { WorkItemTypeIcon } from "@/components/issues/work-item-type-icon";
-import {
-  ISSUE_MILESTONE_ROW_CLASS,
-  ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
-  IssueMilestoneToggle,
-} from "@/components/issues/milestone-toggle";
+import { IssueMilestoneToggle, useIssueMilestoneHighlight } from "@/components/issues/milestone-toggle";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
@@ -108,14 +104,10 @@ export const SpreadsheetIssueRow = observer(function SpreadsheetIssueRow(props: 
             style={{ height: "2.75rem" }}
           />
         }
-        classNames={cn(
-          "bg-surface-1 transition-[background-color]",
-          (issue.is_milestone || issue.milestone_id) && !isIssueSelected && ISSUE_MILESTONE_SPREADSHEET_ROW_CLASS,
-          {
-            "group selected-issue-row": isIssueSelected,
-            "outline outline-1 -outline-offset-1 outline-strong": isIssueActive,
-          }
-        )}
+        classNames={cn("bg-surface-1 transition-[background-color]", {
+          "group selected-issue-row": isIssueSelected,
+          "outline outline-1 -outline-offset-1 outline-strong": isIssueActive,
+        })}
         verticalOffset={100}
         shouldRecordHeights={false}
         defaultValue={shouldRenderByDefault || isIssueNew(issue)}
@@ -360,6 +352,8 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
     sequenceId: issueDetail?.sequence_id,
   });
 
+  const milestoneHighlight = useIssueMilestoneHighlight(issueDetail, isIssueSelected);
+
   return (
     <>
       {/* Single sticky column containing both identifier and workitem */}
@@ -368,11 +362,14 @@ const IssueRowDetails = observer(function IssueRowDetails(props: IssueRowDetails
         aria-label={issueDetail.name}
         ref={cellRef}
         tabIndex={0}
-        style={{ boxShadow: isScrolled.current ? "var(--shadow-direction-right)" : undefined }}
-        className={cn(
-          "group/list-block relative left-0 z-10 max-w-lg border-r border-b border-subtle bg-surface-1 md:sticky",
-          (issueDetail.is_milestone || issueDetail.milestone_id) && !isIssueSelected && ISSUE_MILESTONE_ROW_CLASS
-        )}
+        style={{
+          ...milestoneHighlight.rowStyle,
+          boxShadow:
+            [milestoneHighlight.rowStyle?.boxShadow, isScrolled.current ? "var(--shadow-direction-right)" : undefined]
+              .filter(Boolean)
+              .join(", ") || undefined,
+        }}
+        className="group/list-block relative left-0 z-10 max-w-lg border-r border-b border-subtle bg-surface-1 md:sticky"
       >
         <ControlLink
           href={workItemLink}

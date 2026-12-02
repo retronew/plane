@@ -93,7 +93,13 @@ export const MilestoneListItem = observer(function MilestoneListItem({
       itemLink=""
       prependTitleElement={
         <span className="flex shrink-0 items-center gap-2.5">
-          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-[#fef3c7]/70 text-[#d97706]">
+          <span
+            className="grid size-6 shrink-0 place-items-center rounded-md"
+            style={{
+              backgroundColor: `color-mix(in srgb, ${milestone.color || "#f59e0b"} 18%, transparent)`,
+              color: milestone.color || "#f59e0b",
+            }}
+          >
             <Flag className="size-3.5" />
           </span>
           <div className="relative size-[30px] shrink-0">

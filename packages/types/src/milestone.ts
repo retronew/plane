@@ -14,6 +14,7 @@ export interface IProjectMilestone {
   description: string;
   target_date: string | null;
   status: TProjectMilestoneStatus;
+  color: string;
   sort_order: number;
   created_at: string;
   updated_at: string;

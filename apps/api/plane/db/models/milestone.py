@@ -19,6 +19,7 @@ class ProjectMilestone(ProjectBaseModel):
     description = models.TextField(blank=True, default="", verbose_name="Milestone Description")
     target_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PLANNED)
+    color = models.CharField(max_length=16, default="#f59e0b", blank=True)
     sort_order = models.FloatField(default=65535)
 
     class Meta:

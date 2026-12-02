@@ -66,7 +66,7 @@ type TPropertyMenuSources = {
   labels: IIssueLabel[];
   cycles: Pick<ICycle, "id" | "name">[];
   modules: Pick<IModule, "id" | "name">[];
-  milestones?: Pick<IProjectMilestone, "id" | "name">[];
+  milestones?: Pick<IProjectMilestone, "id" | "name" | "color">[];
   priorityTitles: { key: TIssuePriorities; title: string }[];
 };
 
@@ -271,6 +271,7 @@ export function buildPropertyMenuItems(
         ...(sources.milestones ?? []).map((milestone) => ({
           key: `milestone-${milestone.id}`,
           title: milestone.name,
+          customContent: <Flag className="size-3.5 shrink-0" style={{ color: milestone.color || "#f59e0b" }} />,
           selected: issue.milestone_id === milestone.id,
           action: () => {
             if (issue.milestone_id !== milestone.id) update({ milestone_id: milestone.id });

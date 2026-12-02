@@ -57,10 +57,12 @@ def test_project_milestone_crud_progress_and_filtering():
     )
     assert filtered == {i1.id, i2.id}
 
-    # Update milestone
-    patch_res = client.patch(f"{base_url}{ms_id}/", {"status": "completed"}, format="json")
+    # Update milestone status & custom color
+    assert list_res.data[0]["color"] == "#f59e0b"
+    patch_res = client.patch(f"{base_url}{ms_id}/", {"status": "completed", "color": "#3b82f6"}, format="json")
     assert patch_res.status_code == 200
     assert patch_res.data["status"] == "completed"
+    assert patch_res.data["color"] == "#3b82f6"
 
     # Delete milestone detaches issues and soft-deletes
     del_res = client.delete(f"{base_url}{ms_id}/")
