@@ -94,8 +94,13 @@ function RenderIfVisible(props: Props) {
             setShouldVisible(visible);
           };
           const schedule = () => {
-            if (visibilityUpdates) visibilityUpdates.schedule(target, update);
-            else update();
+            if (visibilityUpdates) {
+              // Mount rows entering the viewport immediately so collapsing a group never flashes skeletons;
+              // keep hiding off-screen rows deferred until the height transition completes.
+              visibilityUpdates.schedule(target, update, { deferWhilePaused: !visible });
+            } else {
+              update();
+            }
           };
           //DO no remove comments for future
           if (typeof window !== "undefined" && useIdleTime) {

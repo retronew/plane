@@ -81,7 +81,7 @@ it("preserves visible controls during collapse and reuses them on expansion", ()
   intersect(false);
   expect(screen.queryByRole("button")).toBeNull();
 });
-it("defers neighboring rows until motion ends, retaining only the latest intersection", () => {
+it("mounts entering neighboring rows immediately during collapse while deferring off-screen hides until motion ends", () => {
   const draw = (open: boolean) => (
     <VisibilityObserverBoundary>
       <Group open={open}>
@@ -92,13 +92,16 @@ it("defers neighboring rows until motion ends, retaining only the latest interse
     </VisibilityObserverBoundary>
   );
   const { rerender } = render(draw(true));
+  // Collapsing a group should reveal entering rows immediately without flashing skeletons.
   rerender(draw(false));
   intersect(true);
-  intersect(false);
-  intersect(true);
-  expect(screen.queryByText("Row")).toBeNull();
-  finish();
   expect(screen.getByText("Row")).toBeTruthy();
+
+  // Leaving the viewport during motion stays deferred until transitionend.
+  intersect(false);
+  expect(screen.getByText("Row")).toBeTruthy();
+  finish();
+  expect(screen.queryByText("Row")).toBeNull();
 });
 it("releases after interrupted or missing transitions and cancels unmounted rows", () => {
   const draw = (open: boolean, row = true) => (
