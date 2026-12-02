@@ -83,7 +83,7 @@ export const IssueAttachmentActionButton = observer(function IssueAttachmentActi
         message:
           totalAttachedFiles > 1
             ? translate("web.only_one_file_can_be_uploaded_at_a_time")
-            : `File must be of ${maxFileSize / 1024 / 1024}MB or less in size.`,
+            : translate("attachment.file_size_limit", { size: maxFileSize / 1024 / 1024 }),
       });
       return;
     },

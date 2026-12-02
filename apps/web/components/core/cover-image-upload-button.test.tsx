@@ -85,8 +85,10 @@ it("does nothing when the native file chooser is cancelled", () => {
 it("rejects unsupported and oversized files before uploading", () => {
   const { input } = setup();
   fireEvent.change(input, { target: { files: [new File(["pdf"], "file.pdf", { type: "application/pdf" })] } });
+  const largeFile = new File(["x"], "large.png", { type: "image/png" });
+  Object.defineProperty(largeFile, "size", { value: 50 * 1024 * 1024 + 1 });
   fireEvent.change(input, {
-    target: { files: [new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.png", { type: "image/png" })] },
+    target: { files: [largeFile] },
   });
   expect(mocks.toast).toHaveBeenCalledTimes(2);
   expect(mocks.workspace).not.toHaveBeenCalled();
