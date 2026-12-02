@@ -42,12 +42,12 @@ export const BaseListGroup = observer(function BaseListGroup<T extends IBaseLayo
     <Collapsible.Root
       open={!isCollapsed}
       ref={groupRef}
-      className={cn("relative flex flex-shrink-0 flex-col", {
+      className={cn("relative flex flex-shrink-0 flex-col [&:not(:first-child)]:mt-2", {
         "bg-layer-1": isDraggingOver,
       })}
     >
       {/* Group Header */}
-      <div className="sticky top-0 z-10 w-full shrink-0 cursor-pointer border-b border-subtle bg-layer-1 px-6 py-1 hover:bg-layer-1-hover">
+      <div className="sticky top-0 z-10 w-full shrink-0 cursor-pointer border-y border-subtle bg-surface-2 px-5 py-0.5 hover:bg-layer-1-hover">
         {renderGroupHeader ? (
           renderGroupHeader({ group, itemCount: itemIds.length, isCollapsed, onToggleGroup })
         ) : (
@@ -61,7 +61,7 @@ export const BaseListGroup = observer(function BaseListGroup<T extends IBaseLayo
       </div>
 
       {/* Group Items */}
-      <Collapsible.Panel className="motion-reduce:transition-none" render={<CollapsiblePanel />}>
+      <Collapsible.Panel className="transition-none!" render={<CollapsiblePanel />}>
         <div className="relative">
           {itemIds.map((itemId: string, index: number) => {
             const item = items[itemId];
