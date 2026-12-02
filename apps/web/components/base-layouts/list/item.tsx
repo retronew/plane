@@ -39,7 +39,7 @@ export const BaseListItem = observer(function BaseListItem<T extends IBaseLayout
   const renderedItem = renderItem(item, groupId);
 
   return (
-    <div ref={itemRef} className="cursor-pointer">
+    <div ref={itemRef} className="cursor-pointer [contain-intrinsic-size:auto_56px] [content-visibility:auto]">
       {renderedItem}
     </div>
   );

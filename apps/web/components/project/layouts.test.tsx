@@ -52,10 +52,10 @@ it("keeps board headers static and every project visible", () => {
 it("keeps list collapse independent of board headers", () => {
   render(<ProjectLayouts projects={projects} layout="list" />);
   fireEvent.click(screen.getByRole("button", { name: /Draft/ }));
-  expect(screen.queryByTestId("p1")).toBeNull();
-  expect(screen.getByTestId("p2")).toBeTruthy();
+  expect(screen.getByTestId("p1").closest("[hidden]")).not.toBeNull();
+  expect(screen.getByTestId("p2").closest("[hidden]")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /Draft/ }));
-  expect(screen.getByTestId("p1")).toBeTruthy();
+  expect(screen.getByTestId("p1").closest("[hidden]")).toBeNull();
 });
 
 it("updates grouped content immediately when the display menu changes grouping", () => {
