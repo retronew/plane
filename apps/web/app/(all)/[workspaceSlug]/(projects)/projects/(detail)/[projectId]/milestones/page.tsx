@@ -215,39 +215,19 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
               onValueChange={(value) => setSearchQuery(value ?? "")}
             />
 
-            <LayoutSelection
-              layoutOverrides={{
-                [EIssueLayoutTypes.KANBAN]: {
-                  label: t("project_modules.layout.board"),
-                  icon: <CardLayoutOutline className="size-4" />,
-                },
-              }}
-              layouts={MILESTONE_LAYOUTS}
-              selectedLayout={layout}
-              onChange={setLayout}
-            />
-
-            <Menu>
-              <MenuTrigger render={<ButtonElement variant="secondary" size="md" stretch="auto" />}>
-                {sortDirection === "asc" ? (
-                  <SortAscendingOutline className="size-3" />
-                ) : (
-                  <SortDescendingOutline className="size-3" />
-                )}
-                {activeSortLabel}
-                <ChevronDownOutline className="size-3" />
-              </MenuTrigger>
-              <ActionMenuContent side="bottom" align="end">
-                <SortMenuItems
-                  field={sortBy}
-                  direction={sortDirection}
-                  options={sortOptions}
-                  directionDisabled={sortBy === "sort_order"}
-                  onFieldChange={setSortBy}
-                  onDirectionChange={setSortDirection}
-                />
-              </ActionMenuContent>
-            </Menu>
+            <div className="shrink-0 [&>div]:w-fit">
+              <LayoutSelection
+                layoutOverrides={{
+                  [EIssueLayoutTypes.KANBAN]: {
+                    label: t("project_modules.layout.board"),
+                    icon: <CardLayoutOutline className="size-4" />,
+                  },
+                }}
+                layouts={MILESTONE_LAYOUTS}
+                selectedLayout={layout}
+                onChange={setLayout}
+              />
+            </div>
 
             <Menu>
               <MenuTrigger
@@ -281,6 +261,28 @@ function ProjectMilestonesPage({ params }: Route.ComponentProps) {
                     onClick={() => setStatusFilter(opt.value)}
                   />
                 ))}
+              </ActionMenuContent>
+            </Menu>
+
+            <Menu>
+              <MenuTrigger render={<ButtonElement variant="secondary" size="md" stretch="auto" />}>
+                {sortDirection === "asc" ? (
+                  <SortAscendingOutline className="size-3" />
+                ) : (
+                  <SortDescendingOutline className="size-3" />
+                )}
+                {activeSortLabel}
+                <ChevronDownOutline className="size-3" />
+              </MenuTrigger>
+              <ActionMenuContent side="bottom" align="end">
+                <SortMenuItems
+                  field={sortBy}
+                  direction={sortDirection}
+                  options={sortOptions}
+                  directionDisabled={sortBy === "sort_order"}
+                  onFieldChange={setSortBy}
+                  onDirectionChange={setSortDirection}
+                />
               </ActionMenuContent>
             </Menu>
           </div>

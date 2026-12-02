@@ -129,15 +129,6 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
           onChange={changeLayout}
         />
       </div>
-      <ModuleOrderByDropdown
-        value={displayFilters?.order_by}
-        onChange={(val) => {
-          if (!projectId || val === displayFilters?.order_by) return;
-          updateDisplayFilters(projectId.toString(), {
-            order_by: val,
-          });
-        }}
-      />
       <ModuleFiltersDropdown
         isFiltersApplied={isFiltersApplied}
         displayFilters={displayFilters ?? {}}
@@ -148,6 +139,15 @@ export const ModuleViewHeader = observer(function ModuleViewHeader() {
         }}
         handleFiltersUpdate={handleFilters}
         memberIds={workspaceMemberIds ?? undefined}
+      />
+      <ModuleOrderByDropdown
+        value={displayFilters?.order_by}
+        onChange={(val) => {
+          if (!projectId || val === displayFilters?.order_by) return;
+          updateDisplayFilters(projectId.toString(), {
+            order_by: val,
+          });
+        }}
       />
     </div>
   );

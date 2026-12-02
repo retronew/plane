@@ -5,6 +5,7 @@
  */
 
 import useSWR from "swr";
+import { Flag } from "lucide-react";
 import { setToast } from "@plane/blocks/toast";
 import { useParams } from "next/navigation";
 import { Avatar } from "@makeplane/propel/components/avatar";
@@ -20,7 +21,16 @@ import type { TContextMenuItem } from "@plane/blocks/context-menu";
 import { LabelPropertyIcon, PriorityIcon, StateGroupIcon } from "@plane/blocks/icons";
 import { ISSUE_PRIORITIES } from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
-import type { ICycle, IIssueLabel, IModule, IState, IUserLite, TIssue, TIssuePriorities } from "@plane/types";
+import type {
+  ICycle,
+  IIssueLabel,
+  IModule,
+  IProjectMilestone,
+  IState,
+  IUserLite,
+  TIssue,
+  TIssuePriorities,
+} from "@plane/types";
 import { getFileURL, renderFormattedPayloadDate } from "@plane/utils";
 // helpers
 import { workflowAllowsTransition } from "@/helpers/workflow";
@@ -30,10 +40,12 @@ import { useIssues } from "@/hooks/store/use-issues";
 import { useLabel } from "@/hooks/store/use-label";
 import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
+import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useProjectWorkflowStore } from "@/hooks/store/use-project-workflow";
 import { useUser } from "@/hooks/store/user";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
+import { projectMilestonesKey, projectMilestoneService } from "@/services/project/project-milestone.service";
 
 export type TPropertyMenuItemsProps = {
   issue: TIssue;
@@ -54,6 +66,7 @@ type TPropertyMenuSources = {
   labels: IIssueLabel[];
   cycles: Pick<ICycle, "id" | "name">[];
   modules: Pick<IModule, "id" | "name">[];
+  milestones?: Pick<IProjectMilestone, "id" | "name">[];
   priorityTitles: { key: TIssuePriorities; title: string }[];
 };
 
@@ -237,6 +250,34 @@ export function buildPropertyMenuItems(
         };
       }),
     },
+    {
+      key: "milestone",
+      section: PROPERTIES_SECTION,
+      title: t("web.milestones.singular"),
+      icon: Flag,
+      action: () => {},
+      searchable: true,
+      searchPlaceholder: `${t("web.milestones.singular")}…`,
+      shouldRender: shouldRender && (sources.milestones?.length ?? 0) > 0,
+      nestedMenuItems: [
+        {
+          key: "milestone-none",
+          title: t("web.milestones.none"),
+          selected: !issue.milestone_id,
+          action: () => {
+            if (issue.milestone_id) update({ milestone_id: null });
+          },
+        },
+        ...(sources.milestones ?? []).map((milestone) => ({
+          key: `milestone-${milestone.id}`,
+          title: milestone.name,
+          selected: issue.milestone_id === milestone.id,
+          action: () => {
+            if (issue.milestone_id !== milestone.id) update({ milestone_id: milestone.id });
+          },
+        })),
+      ],
+    },
   ];
 }
 
@@ -277,13 +318,20 @@ export const usePropertyMenuItems = (props: TPropertyMenuItemsProps): TContextMe
   } = useMember();
   const { getProjectCycleIds, getCycleById } = useCycle();
   const { getProjectModuleIds, getModuleById } = useModule();
+  const { getProjectById } = useProject();
   const storeType = useIssueStoreType();
   const {
     issues: { addCycleToIssue, removeCycleFromIssue, changeModulesInIssue },
   } = useIssues(storeType);
   const slug = workspaceSlug?.toString();
   const canUpdate = props.isEditingAllowed && !!props.onUpdate;
+  const project = projectId ? getProjectById(projectId) : undefined;
   const states = useMenuStateOptions(issue, canUpdate ? slug : undefined);
+  const { data: milestones = [] } = useSWR<IProjectMilestone[]>(
+    canUpdate && project?.milestone_view && slug && projectId ? projectMilestonesKey(slug, projectId) : null,
+    () => (slug && projectId ? projectMilestoneService.list(slug, projectId) : Promise.resolve([])),
+    { revalidateOnFocus: false }
+  );
   if (!canUpdate) return [];
   const members = (projectId ? (getProjectMemberIds(projectId, false) ?? []) : [])
     .map((memberId) => getUserDetails(memberId))
@@ -313,6 +361,6 @@ export const usePropertyMenuItems = (props: TPropertyMenuItemsProps): TContextMe
     t,
     membership,
     locale: currentLocale,
-    sources: { states, members, labels, cycles, modules, priorityTitles: ISSUE_PRIORITIES },
+    sources: { states, members, labels, cycles, modules, milestones, priorityTitles: ISSUE_PRIORITIES },
   });
 };
