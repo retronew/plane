@@ -14,7 +14,7 @@ export function GroupHeader({ group, itemCount, onToggleGroup, isCollapsed }: IG
       type="button"
       aria-expanded={!isCollapsed}
       onClick={() => onToggleGroup(group.id)}
-      className="flex w-full items-center gap-2 py-2 text-13 font-semibold text-primary"
+      className="flex w-full cursor-pointer items-center gap-2 px-5 py-2.5 text-13 font-semibold text-primary"
     >
       <ChevronRightOutline
         className={cn("size-3.5 shrink-0 text-tertiary transition-transform duration-150", {

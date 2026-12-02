@@ -44,7 +44,12 @@ export const BaseListGroup = observer(function BaseListGroup<T extends IBaseLayo
       })}
     >
       {/* Group Header */}
-      <div className="sticky top-0 z-10 w-full shrink-0 cursor-pointer border-b border-subtle bg-surface-2 px-5 py-0.5 hover:bg-layer-1-hover">
+      <div
+        className={cn(
+          "sticky top-0 z-10 w-full shrink-0 border-b border-subtle bg-surface-2 hover:bg-layer-1-hover",
+          renderGroupHeader && "px-5 py-0.5"
+        )}
+      >
         {renderGroupHeader ? (
           renderGroupHeader({ group, itemCount: itemIds.length, isCollapsed, onToggleGroup })
         ) : (
