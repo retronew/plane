@@ -188,8 +188,12 @@ function listNodes(list: HtmlElement, depth: number): SlateElement[] {
       a["data-type"] === "taskList"
         ? "todo"
         : styleMap(a)["list-style-type"] || (list.tagName === "ol" ? "decimal" : "disc");
+  // @platejs/list normalizeListStart omits listStart only for ULIST_STYLE_TYPES;
+  // ordered lists and task lists ("todo") both track sequential listStart (> 1).
+  const tracksListStart = !["disc", "circle", "square", "disclosure-open", "disclosure-closed"].includes(style);
   const result: SlateElement[] = [];
   let first = true;
+  let nextListStart = 1;
   for (const item of list.childNodes.filter((node): node is HtmlElement => element(node) && node.tagName === "li")) {
     const ia = attrs(item);
     const nested: HtmlElement[] = [];
@@ -223,14 +227,25 @@ function listNodes(list: HtmlElement, depth: number): SlateElement[] {
     // list opaque instead of joining or deleting paragraphs/media.
     if (blocks.length > 1) return [opaque(list, false)];
     const value = blocks[0] ?? block("p", empty());
-    const start = ia.value ?? (first && list.tagName === "ol" ? (a.start ?? "1") : undefined);
+    let listNumberProps: Record<string, number> = {};
+    if (tracksListStart) {
+      const explicitRaw = ia.value ?? (first && list.tagName === "ol" ? (a.start ?? "1") : undefined);
+      const explicitStart =
+        explicitRaw !== undefined && Number.isFinite(Number(explicitRaw)) ? Number(explicitRaw) : undefined;
+      const currentStart = explicitStart ?? nextListStart;
+      // Match @platejs/list normalizeListStart: omit listStart when 1 and set listStart when > 1,
+      // so connecting a collaborative Plate editor does not emit spurious normalization writes on read.
+      listNumberProps = {
+        ...(currentStart > 1 ? { listStart: currentStart } : {}),
+        ...(explicitStart !== undefined ? { listRestart: explicitStart } : {}),
+      };
+      nextListStart = currentStart + 1;
+    }
     Object.assign(
       value,
       { listStyleType: style, indent: depth },
       style === "todo" ? { checked: ia["data-checked"] === "true" } : {},
-      start !== undefined && Number.isFinite(Number(start))
-        ? { listStart: Number(start), listRestart: Number(start) }
-        : {}
+      listNumberProps
     );
     result.push(value);
     for (const child of nested) result.push(...listNodes(child, depth + 1));

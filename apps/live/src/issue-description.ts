@@ -49,6 +49,7 @@ export type IssueWrite = {
   description_html?: string;
   contributors?: string[];
   name?: string;
+  skip_activity?: boolean;
 };
 export interface IssueRepository {
   read(room: string, cookie: string, projectId?: string): Promise<IssueSnapshot>;
@@ -202,6 +203,7 @@ export class IssueDescriptionStore {
           revision: snapshot.revision,
           state: Buffer.from(Y.encodeStateAsUpdate(candidate)).toString("base64"),
           description_html: this.codec.html(candidate),
+          skip_activity: true,
           ...this.codec.projection?.(candidate),
         },
         false,

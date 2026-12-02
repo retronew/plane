@@ -127,3 +127,25 @@ def test_contributors_from_other_active_project_are_allowed(session_client, page
         ).status_code
         == 403
     )
+
+
+def test_migration_write_skips_history_transaction_and_contributors(
+    session_client, page_collab, django_capture_on_commit_callbacks
+):
+    from plane.app.views.page import collaboration
+
+    current = initialize(session_client, page_collab)
+    payload = {key: current[key] for key in ["format", "epoch", "revision", "state"]}
+    payload.update(name="Old title", description_html="<p>Migrated</p>", skip_activity=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = session_client.patch(
+            page_collab.url, payload, format="json", HTTP_LIVE_SERVER_SECRET_KEY="test-live-service-key"
+        )
+    assert response.status_code == 200, response.data
+    assert response.data["revision"] == 2
+    page_collab.page.refresh_from_db()
+    assert page_collab.page.description_html == "<p>Migrated</p>"
+    document = PageDescriptionDocument.objects.get(page=page_collab.page)
+    assert document.contributors == []
+    assert PageVersion.objects.filter(page=page_collab.page).count() == 0
+    collaboration.page_transaction.delay.assert_not_called()

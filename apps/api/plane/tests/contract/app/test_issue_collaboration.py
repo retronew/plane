@@ -233,3 +233,26 @@ def test_bad_state_and_stale_initialization_hash(session_client, collab):
         ).status_code
         == 409
     )
+
+
+def test_migration_write_skips_activity_history_and_contributors(
+    session_client, collab, django_capture_on_commit_callbacks
+):
+    from plane.app.views.issue import collaboration
+
+    current = initialize(session_client, collab)
+    payload = {key: current[key] for key in ["format", "epoch", "revision", "state"]}
+    payload.update(description_html="<p>Migrated</p>", skip_activity=True)
+    with django_capture_on_commit_callbacks(execute=True):
+        response = session_client.patch(
+            collab.url, payload, format="json", HTTP_LIVE_SERVER_SECRET_KEY="test-live-service-key"
+        )
+    assert response.status_code == 200, response.data
+    assert response.data["revision"] == 2
+    collab.issue.refresh_from_db()
+    assert collab.issue.description_html == "<p>Migrated</p>"
+    document = IssueDescriptionDocument.objects.get(issue=collab.issue)
+    assert document.contributors == []
+    assert IssueDescriptionVersion.objects.filter(issue=collab.issue).count() == 0
+    collaboration.issue_activity.delay.assert_not_called()
+    collaboration.model_activity.delay.assert_not_called()

@@ -117,6 +117,7 @@ describe("legacy opaque div recovery", () => {
     expect(issueCodec.html(second)).toBe(issueCodec.html(first));
     expect(first.getMap("unrelated").get("retained")).toBe(true);
     expect(repository.writes).toHaveLength(1);
+    expect(repository.writes[0].payload.skip_activity).toBe(true);
     const reconnected = doc();
     await new IssueDescriptionStore(repository).load(room, reconnected, actor);
     expect(issueCodec.html(reconnected)).toBe(issueCodec.html(first));
