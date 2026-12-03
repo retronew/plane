@@ -4,15 +4,19 @@ import { STATE_GROUPS } from "@plane/constants";
 import type { IState, TProjectWorkflow } from "@plane/types";
 import type { RootStore } from "./root.store";
 import { StateStore } from "./state.store";
-const { patchState, createState, refreshWorkflow } = vi.hoisted(() => ({
+const { patchState, createState, getStates, getWorkspaceStates, refreshWorkflow } = vi.hoisted(() => ({
   patchState: vi.fn(),
   createState: vi.fn(),
+  getStates: vi.fn(),
+  getWorkspaceStates: vi.fn(),
   refreshWorkflow: vi.fn(),
 }));
 vi.mock("@/services/project/project-state.service", () => ({
   ProjectStateService: class {
     patchState = patchState;
     createState = createState;
+    getStates = getStates;
+    getWorkspaceStates = getWorkspaceStates;
   },
 }));
 beforeEach(() => {
@@ -134,4 +138,21 @@ it("restores the moved state on failure while preserving unrelated concurrent ed
   await expect(pending).rejects.toThrow("Network failed");
   expect(s.stateMap.a).toMatchObject({ group: "backlog", sequence: 100 });
   expect(s.stateMap.b.name).toBe("Concurrent edit");
+});
+it("prunes deleted project states on refetch without removing other projects", async () => {
+  const s = makeStore();
+  runInAction(() => {
+    s.stateMap.other = { id: "other", project_id: "q", group: "backlog", sequence: 100, name: "Other" } as IState;
+  });
+  getStates.mockResolvedValue([s.stateMap.a]);
+  await s.fetchProjectStates("test", "p");
+  expect(new Set(Object.keys(s.stateMap))).toEqual(new Set(["a", "other"]));
+  expect(s.stateMap.b).toBeUndefined();
+});
+it("prunes deleted workspace states on workspace refetch", async () => {
+  const s = makeStore();
+  getWorkspaceStates.mockResolvedValue([s.stateMap.a]);
+  await s.fetchWorkspaceStates("test");
+  expect(Object.keys(s.stateMap)).toEqual(["a"]);
+  expect(s.stateMap.b).toBeUndefined();
 });

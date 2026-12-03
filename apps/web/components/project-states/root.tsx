@@ -51,7 +51,7 @@ export const ProjectStateRoot = observer(function ProjectStateRoot(props: TProje
   useSWR(
     workspaceSlug && projectId ? `PROJECT_STATES_${workspaceSlug}_${projectId}` : null,
     workspaceSlug && projectId ? () => fetchProjectStates(workspaceSlug.toString(), projectId.toString()) : null,
-    { revalidateIfStale: false, revalidateOnFocus: false }
+    { revalidateIfStale: true, revalidateOnFocus: false, dedupingInterval: 0 }
   );
 
   // State operations callbacks

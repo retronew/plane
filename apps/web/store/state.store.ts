@@ -229,6 +229,12 @@ export class StateStore implements IStateStore {
       .getStates(workspaceSlug, projectId)
       .then((statesResponse) => {
         runInAction(() => {
+          const returnedIds = new Set(statesResponse.map((state) => state.id));
+          for (const [id, existing] of Object.entries(this.stateMap)) {
+            if (existing?.project_id === projectId && !returnedIds.has(id)) {
+              delete this.stateMap[id];
+            }
+          }
           statesResponse.forEach((state) => {
             set(this.stateMap, [state.id], state);
           });
@@ -266,6 +272,12 @@ export class StateStore implements IStateStore {
   fetchWorkspaceStates = async (workspaceSlug: string) => {
     const statesResponse = await this.stateService.getWorkspaceStates(workspaceSlug);
     runInAction(() => {
+      const returnedIds = new Set(statesResponse.map((state) => state.id));
+      for (const id of Object.keys(this.stateMap)) {
+        if (!returnedIds.has(id)) {
+          delete this.stateMap[id];
+        }
+      }
       statesResponse.forEach((state) => {
         set(this.stateMap, [state.id], state);
       });
