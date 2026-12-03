@@ -956,7 +956,11 @@ export const WorkflowSettings = observer(function WorkflowSettings({ detail = fa
     perform(() => store.service.update(workspaceSlug, projectId, { ...data, version: workflow.version }, workflowId));
   const saveRule = async (keepOpen: boolean) => {
     if (!draft || !workflow) return;
-    const { id, ...payload } = draft;
+    const { id, ...rawPayload } = draft;
+    const payload =
+      rawPayload.kind === "approval"
+        ? rawPayload
+        : { ...rawPayload, reject_state_id: null, approver_mode: "all" as const, approver_ids: [] };
     const saved = await perform(() =>
       store.service.saveTransition(workspaceSlug, projectId, payload, id, workflowId, workflow.version)
     );

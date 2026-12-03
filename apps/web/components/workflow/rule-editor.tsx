@@ -74,6 +74,9 @@ function FlowTypeSelect({
             onChange({
               ...draft,
               kind,
+              ...(kind === "transition"
+                ? { reject_state_id: null, approver_mode: "all" as const, approver_ids: [] }
+                : {}),
               steps: setStepOutcomes(draft.steps, kind),
             });
           }}

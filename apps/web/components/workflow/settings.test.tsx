@@ -372,3 +372,48 @@ it("renders settings read-only for members without management permissions", () =
   expect(screen.queryByRole("button", { name: "web.workflow_ui.add_flow" })).toBeNull();
   for (const control of screen.getAllByRole("switch")) expect(control.getAttribute("aria-disabled")).toBe("true");
 });
+it("clears approval fields when switching an existing approval rule to a state transition", async () => {
+  state.store.workflows.p.states.push({
+    id: "c",
+    name: "Done",
+    group: "completed",
+    color: "#555",
+    allow_creation: true,
+  });
+  state.store.workflows.p.transitions = [
+    {
+      id: "rule-1",
+      source_id: "a",
+      destination_id: "b",
+      member_ids: ["u1"],
+      kind: "approval",
+      reject_state_id: "c",
+      approver_mode: "explicit",
+      approver_ids: ["u2"],
+      steps: [],
+    },
+  ];
+  render(<WorkflowSettings detail />);
+  fireEvent.click(screen.getByRole("button", { name: "Backlog" }));
+  fireEvent.click(screen.getByRole("button", { name: "web.workflow_ui.rule_actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "edit" }));
+  fireEvent.change(screen.getByLabelText("web.workflow_ui.flow_type"), { target: { value: "transition" } });
+  fireEvent.click(screen.getByRole("button", { name: "save" }));
+  await waitFor(() =>
+    expect(state.store.service.saveTransition).toHaveBeenCalledWith(
+      "w",
+      "p",
+      expect.objectContaining({
+        source_id: "a",
+        destination_id: "b",
+        kind: "transition",
+        reject_state_id: null,
+        approver_mode: "all",
+        approver_ids: [],
+      }),
+      "rule-1",
+      "default",
+      undefined
+    )
+  );
+});
