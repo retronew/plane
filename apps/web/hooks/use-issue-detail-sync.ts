@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { runInAction } from "mobx";
+import { useSWRConfig } from "swr";
 import type {
   IIssueLabel,
   IState,
@@ -32,6 +33,7 @@ export function useIssueDetailSync(
   snapshotRevision?: number
 ) {
   const { rootIssueStore } = useIssueDetail();
+  const { mutate } = useSWRConfig();
   const unavailable = useRef(onUnavailable);
   useEffect(() => {
     unavailable.current = onUnavailable;
@@ -204,6 +206,14 @@ export function useIssueDetailSync(
               for (const member of members)
                 memberRoot.memberMap[member.member.id] = { ...member.member, joining_date: member.created_at };
             });
+            void mutate(
+              (key) =>
+                Array.isArray(key) &&
+                key[0] === "workflow-approvals" &&
+                key[1] === workspace &&
+                key[2] === projectId &&
+                key[3] === issueId
+            );
           } catch (error) {
             if (!valid()) {
               throw new DOMException("Detail synchronization superseded", "AbortError");
@@ -221,5 +231,5 @@ export function useIssueDetailSync(
       abort();
       unsubscribe();
     };
-  }, [enabled, workspace, projectId, issueId, rootIssueStore, isArchived, snapshotRevision]);
+  }, [enabled, workspace, projectId, issueId, rootIssueStore, isArchived, snapshotRevision, mutate]);
 }

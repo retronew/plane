@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   addIssue: vi.fn(),
   removeIssue: vi.fn(),
   getIssueById: vi.fn(() => ({ id: "i", description_html: "local editor" })),
+  mutate: vi.fn(),
 }));
+vi.mock("swr", () => ({ useSWRConfig: () => ({ mutate: mocks.mutate }) }));
 vi.mock("@/lib/sync/issue-sync", () => ({ issueSync: mocks.sync }));
 vi.mock("@/services/api.service", () => ({
   APIService: class {
@@ -273,5 +275,17 @@ it("passes the complete descendant snapshot to the guarded store commit", async 
 it("forwards the initial snapshotRevision to issueSync.subscribe to skip redundant mount refreshes", () => {
   const hook = renderHook(() => useIssueDetailSync("w", "p", "i", undefined, true, false, 42));
   expect(mocks.sync.subscribe).toHaveBeenCalledWith(expect.any(Object), 42);
+  hook.unmount();
+});
+
+it("revalidates workflow approvals for the synced work item after refreshing its detail snapshot", async () => {
+  mocks.mutate.mockReset();
+  const hook = renderHook(() => useIssueDetailSync("w", "p", "i"));
+  await mocks.sync.subscribe.mock.calls[0][0].refresh();
+  expect(mocks.mutate).toHaveBeenCalledWith(expect.any(Function));
+  const matcher = mocks.mutate.mock.calls[0][0] as (key: unknown) => boolean;
+  expect(matcher(["workflow-approvals", "w", "p", "i"])).toBe(true);
+  expect(matcher(["workflow-approvals", "w", "p", "other"])).toBe(false);
+  expect(matcher(["workflow-approvals", "w", "other", "i"])).toBe(false);
   hook.unmount();
 });

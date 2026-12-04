@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { observer } from "mobx-react";
 import { Check, ShieldCheck, X } from "lucide-react";
@@ -265,12 +265,24 @@ export const WorkflowApprovalCard = observer(function WorkflowApprovalCard({
     error: loadError,
     mutate,
   } = useSWR(
-    relevant
-      ? ["workflow-approvals", workspaceSlug, projectId, issueId, issue?.state_id, issue?.type_id, historyRevision]
-      : null,
+    relevant ? ["workflow-approvals", workspaceSlug, projectId, issueId] : null,
     () => store.service.approvals(workspaceSlug, projectId, issueId),
-    { revalidateOnFocus: false }
+    { revalidateIfStale: true, revalidateOnFocus: false, dedupingInterval: 0 }
   );
+  const syncSignature = relevant
+    ? `${workspaceSlug}:${projectId}:${issueId}:${issue?.state_id ?? ""}:${issue?.type_id ?? ""}:${historyRevision}`
+    : null;
+  const previousSignatureRef = useRef<string | null>(syncSignature);
+  useEffect(() => {
+    const previous = previousSignatureRef.current;
+    previousSignatureRef.current = syncSignature;
+    if (!relevant || !syncSignature || !previous || previous === syncSignature) return;
+    const previousIssuePrefix = previous.split(":").slice(0, 3).join(":");
+    const currentIssuePrefix = `${workspaceSlug}:${projectId}:${issueId}`;
+    if (previousIssuePrefix === currentIssuePrefix) {
+      void mutate();
+    }
+  }, [relevant, syncSignature, workspaceSlug, projectId, issueId, mutate]);
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<TApprovalDecisionConfirmation | null>(null);
   const [note, setNote] = useState("");
