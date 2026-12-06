@@ -56,6 +56,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check repository invariants
+        run: pnpm check:invariants && pnpm test:invariants
+
       - name: Check formatting
         run: pnpm turbo run check:format --affected
 

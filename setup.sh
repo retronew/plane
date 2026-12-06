@@ -18,6 +18,15 @@ echo -e "${BOLD}${BLUE}                   Plane - Project Management Tool       
 echo -e "${BOLD}${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 echo -e "${BOLD}Setting up your development environment...${NC}\n"
 
+FORCE=false
+for arg in "$@"; do
+    case "$arg" in
+        --force|-f)
+            FORCE=true
+            ;;
+    esac
+done
+
 # Function to handle file copying with error checking
 copy_env_file() {
     local source=$1
@@ -26,6 +35,11 @@ copy_env_file() {
     if [ ! -f "$source" ]; then
         echo -e "${RED}Error: Source file $source does not exist.${NC}"
         return 1
+    fi
+
+    if [ -f "$destination" ] && [ "$FORCE" != "true" ]; then
+        echo -e "${YELLOW}↷${NC} Skipped existing $destination (pass --force to overwrite)"
+        return 0
     fi
 
     cp "$source" "$destination"
@@ -59,18 +73,22 @@ for service in "${services[@]}"; do
     copy_env_file "${prefix}.env.example" "${prefix}.env" || success=false
 done
 
-# Generate SECRET_KEY for Django
+# Generate SECRET_KEY for Django (only if not already configured)
 if [ -f "./apps/api/.env" ]; then
-    echo -e "\n${YELLOW}Generating Django SECRET_KEY...${NC}"
-    SECRET_KEY=$(tr -dc 'a-z0-9' < /dev/urandom | head -c50)
-
-    if [ -z "$SECRET_KEY" ]; then
-        echo -e "${RED}Error: Failed to generate SECRET_KEY.${NC}"
-        echo -e "${RED}Ensure 'tr' and 'head' commands are available on your system.${NC}"
-        success=false
+    if grep -q '^SECRET_KEY=' ./apps/api/.env && [ "$FORCE" != "true" ]; then
+        echo -e "${YELLOW}↷${NC} Kept existing SECRET_KEY in apps/api/.env"
     else
-        echo -e "SECRET_KEY=\"$SECRET_KEY\"" >> ./apps/api/.env
-        echo -e "${GREEN}✓${NC} Added SECRET_KEY to apps/api/.env"
+        echo -e "\n${YELLOW}Generating Django SECRET_KEY...${NC}"
+        SECRET_KEY=$(tr -dc 'a-z0-9' < /dev/urandom | head -c50)
+
+        if [ -z "$SECRET_KEY" ]; then
+            echo -e "${RED}Error: Failed to generate SECRET_KEY.${NC}"
+            echo -e "${RED}Ensure 'tr' and 'head' commands are available on your system.${NC}"
+            success=false
+        else
+            echo -e "SECRET_KEY=\"$SECRET_KEY\"" >> ./apps/api/.env
+            echo -e "${GREEN}✓${NC} Added SECRET_KEY to apps/api/.env"
+        fi
     fi
 else
     echo -e "${RED}✗${NC} apps/api/.env not found. SECRET_KEY not added."
