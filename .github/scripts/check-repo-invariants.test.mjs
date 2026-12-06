@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import {
   checkBgCanvasUsage,
   checkBlocksSubpathExports,
+  checkInvalidTailwindTokens,
   checkPackageManager,
   checkUvVersionSync,
   checkWorkspaceDeps,
@@ -84,4 +85,12 @@ test("setup.sh refuses to overwrite existing .env files without --force", () => 
 
   execFileSync("bash", ["-c", `${fnBody}\nFORCE=true\ncopy_env_file "${tmp}/.env.example" "${tmp}/.env"`]);
   assert.equal(fs.readFileSync(path.join(tmp, ".env"), "utf8"), "FOO=default\n");
+});
+
+test("checkInvalidTailwindTokens rejects non-existent bg-subtle token", () => {
+  const errors = checkInvalidTailwindTokens(REPO_ROOT, [
+    "apps/web/components/milestones/summary.tsx:42: <div className='bg-subtle' />",
+  ]);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /bg-subtle/);
 });

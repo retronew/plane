@@ -151,6 +151,35 @@ export function checkBgCanvasUsage(rootDir, filesWithMatches = null) {
   return errors;
 }
 
+export function checkInvalidTailwindTokens(rootDir, matches = null) {
+  const errors = [];
+  let found = matches;
+  if (found === null) {
+    try {
+      const out = execFileSync(
+        "git",
+        ["grep", "-nE", "(^|[^a-zA-Z0-9-])bg-subtle([^a-zA-Z0-9-]|$)", "--", "apps/", "packages/"],
+        { cwd: rootDir, encoding: "utf8" }
+      );
+      found = out
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } catch (err) {
+      if (err.status === 1) {
+        found = [];
+      } else {
+        throw err;
+      }
+    }
+  }
+  for (const line of found) {
+    if (line.startsWith("packages/tailwind-config/")) continue;
+    errors.push(`${line}: "bg-subtle" is not a defined Plane token (use border-subtle, bg-subtle-1, or bg-layer-*)`);
+  }
+  return errors;
+}
+
 export function runAllChecks(rootDir = process.cwd()) {
   return [
     ...checkWorkspaceDeps(rootDir),
@@ -158,6 +187,7 @@ export function runAllChecks(rootDir = process.cwd()) {
     ...checkUvVersionSync(rootDir),
     ...checkBlocksSubpathExports(rootDir),
     ...checkBgCanvasUsage(rootDir),
+    ...checkInvalidTailwindTokens(rootDir),
   ];
 }
 
