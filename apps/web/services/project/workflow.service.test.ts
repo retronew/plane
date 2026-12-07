@@ -20,3 +20,26 @@ it("sends the workflow filter with the execution offset and omits it for all pro
     params: { offset: 0 },
   });
 });
+
+it("sends workflow version as a query param rather than request body when deleting a transition", async () => {
+  const service = new ProjectWorkflowService();
+  const axiosDelete = vi
+    .spyOn(
+      (service as unknown as { axiosInstance: { delete: (...args: unknown[]) => Promise<unknown> } }).axiosInstance,
+      "delete"
+    )
+    .mockResolvedValue({
+      data: { id: "flow-1", version: 76, transitions: [] },
+      status: 200,
+      statusText: "OK",
+      headers: new AxiosHeaders(),
+      config: { headers: new AxiosHeaders() },
+    });
+
+  await service.deleteTransition("w", "p", "rule-1", "flow-1", 75);
+
+  expect(axiosDelete).toHaveBeenCalledWith("/api/workspaces/w/projects/p/workflows/flow-1/transitions/rule-1/", {
+    data: undefined,
+    params: { version: 75 },
+  });
+});

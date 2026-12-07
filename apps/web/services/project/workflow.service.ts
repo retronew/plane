@@ -88,8 +88,11 @@ export class ProjectWorkflowService extends APIService {
     workflowId = "default",
     version?: number
   ): Promise<TProjectWorkflow> {
-    return (await this.delete(`${this.base(slug, projectId, workflowId)}transitions/${id}/`, { params: { version } }))
-      .data;
+    return (
+      await this.delete(`${this.base(slug, projectId, workflowId)}transitions/${id}/`, undefined, {
+        params: { version },
+      })
+    ).data;
   }
   async history(
     slug: string,
