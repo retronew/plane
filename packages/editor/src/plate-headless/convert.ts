@@ -7,7 +7,7 @@ type Attributes = Record<string, string>;
 const empty = (): SlateText[] => [{ text: "" }];
 const element = (node: HtmlNode): node is HtmlElement => "tagName" in node;
 const isBlock = (tag: string) =>
-  /^(p|h[1-6]|blockquote|pre|ul|ol|table|hr|div|details|section|article|figure|image-component|img|.*-embed-component|attachment-component)$/.test(
+  /^(p|h[1-6]|blockquote|pre|ul|ol|table|hr|div|details|section|article|figure|image-component|img|video-component|.*-embed-component|attachment-component)$/.test(
     tag
   );
 const blocked = new Set([
@@ -289,6 +289,14 @@ function readBlock(node: HtmlElement): SlateElement[] {
         assetId: a.assetid ?? a["data-asset-id"],
       }),
     ];
+  if (tag === "video-component")
+    return [
+      block("sandboxVideo", empty(), a, {
+        ...a,
+        src: a.src ?? "",
+        name: a.name ?? "",
+      }),
+    ];
   if (tag === "hr") return [block("hr", empty(), a)];
   if (tag === "pre") {
     const code = node.childNodes.find((child): child is HtmlElement => element(child) && child.tagName === "code");
@@ -478,6 +486,11 @@ function nodeHtml(node: SlateNode): string {
       if (n[key] !== undefined) a[key.toLowerCase()] = String(n[key]);
     if (n.aspectRatio !== undefined) a.aspectratio = String(n.aspectRatio);
     return tagHtml("image-component", a);
+  }
+  if (n.type === "sandboxVideo") {
+    for (const key of ["src", "name", "width", "height", "alignment", "id", "status"])
+      if (n[key] !== undefined) a[key.toLowerCase()] = String(n[key]);
+    return tagHtml("video-component", a);
   }
   if (n.type === "code_block") {
     const lang = typeof n.lang === "string" ? n.lang : "";

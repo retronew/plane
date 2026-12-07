@@ -1859,7 +1859,8 @@
         "to-do-list": "待办事项列表",
         "quote": "引用",
         "code": "代码",
-        "image": "图片"
+        "image": "图片",
+        "video": "视频"
       },
       "matching_intake_items": "共 {count} 个需求收集工作项符合筛选条件。",
       "matching_projects": "共 {total} 个项目，其中 {matched} 个符合筛选条件。",
@@ -2706,6 +2707,20 @@
       "WORKFLOW_VERSION_REQUIRED": "请刷新加载最新工作流版本后再保存。",
       "WORKFLOW_CREDENTIAL_KEY_UNAVAILABLE": "服务器尚未配置凭据加密。",
       "WORKFLOW_CREDENTIAL_DECRYPTION_FAILED": "服务器无法读取此凭据。"
+    },
+    "state_change_comment": {
+      "setting_title": "修改状态时必须填写评论",
+      "setting_description": "开启后，成员每次修改工作项状态前都必须填写一条评论。",
+      "dialog_title": "修改状态请填写评论",
+      "dialog_description": "当前项目已开启状态变更必填评论，请说明本次状态变更原因。",
+      "placeholder": "请输入本次状态变更说明…",
+      "submit": "评论并更新状态"
+    },
+    "comment_video": {
+      "transcoding": "正在转换视频 ({progress}%)…",
+      "uploading": "正在上传视频…",
+      "loading": "正在加载视频…",
+      "video_preview": "视频预览"
     }
   }
 }

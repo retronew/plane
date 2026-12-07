@@ -144,10 +144,16 @@ class UserAssetsV2Endpoint(BaseAPIView):
             "image/jpg",
             "image/gif",
         ]
+        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION:
+            allowed_types = [*allowed_types, "video/mp4", "video/webm", "video/quicktime", "video/ogg"]
         if type not in allowed_types:
             return Response(
                 {
-                    "error": "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed.",
+                    "error": (
+                        "Invalid file type. Only JPEG, PNG, WebP, JPG, GIF, MP4, WebM, MOV and OGG files are allowed."
+                        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION
+                        else "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed."
+                    ),
                     "status": False,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -395,10 +401,16 @@ class WorkspaceFileAssetEndpoint(BaseAPIView):
             "image/jpg",
             "image/gif",
         ]
+        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION:
+            allowed_types = [*allowed_types, "video/mp4", "video/webm", "video/quicktime", "video/ogg"]
         if type not in allowed_types:
             return Response(
                 {
-                    "error": "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed.",
+                    "error": (
+                        "Invalid file type. Only JPEG, PNG, WebP, JPG, GIF, MP4, WebM, MOV and OGG files are allowed."
+                        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION
+                        else "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed."
+                    ),
                     "status": False,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -505,10 +517,13 @@ class WorkspaceFileAssetEndpoint(BaseAPIView):
 
         # Get the presigned URL
         storage = S3Storage(request=request)
+        disposition = (
+            "inline" if asset.attributes.get("type") in {"video/mp4", "video/webm", "video/ogg"} else "attachment"
+        )
         # Generate a presigned URL to share an S3 object
         signed_url = storage.generate_presigned_url(
             object_name=asset.asset.name,
-            disposition="attachment",
+            disposition=disposition,
             filename=asset.attributes.get("name"),
             response_cache_control="private, max-age=31536000, immutable",
         )
@@ -798,10 +813,16 @@ class ProjectAssetEndpoint(BaseAPIView):
             "image/jpg",
             "image/gif",
         ]
+        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION:
+            allowed_types = [*allowed_types, "video/mp4", "video/webm", "video/quicktime", "video/ogg"]
         if type not in allowed_types:
             return Response(
                 {
-                    "error": "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed.",
+                    "error": (
+                        "Invalid file type. Only JPEG, PNG, WebP, JPG, GIF, MP4, WebM, MOV and OGG files are allowed."
+                        if entity_type == FileAsset.EntityTypeContext.COMMENT_DESCRIPTION
+                        else "Invalid file type. Only JPEG, PNG, WebP, JPG and GIF files are allowed."
+                    ),
                     "status": False,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
@@ -917,10 +938,13 @@ class ProjectAssetEndpoint(BaseAPIView):
 
         # Get the presigned URL
         storage = S3Storage(request=request)
+        disposition = (
+            "inline" if asset.attributes.get("type") in {"video/mp4", "video/webm", "video/ogg"} else "attachment"
+        )
         # Generate a presigned URL to share an S3 object
         signed_url = storage.generate_presigned_url(
             object_name=asset.asset.name,
-            disposition="attachment",
+            disposition=disposition,
             filename=asset.attributes.get("name"),
             response_cache_control="private, max-age=31536000, immutable",
         )

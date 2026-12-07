@@ -21,7 +21,8 @@ import { Tooltip } from "@makeplane/propel/components/tooltip";
 import { cn } from "@plane/utils";
 import type { ToolbarMenuItem } from "@plane/editor";
 import { TOOLBAR_ITEMS } from "@plane/editor/toolbar-items";
-import { pickCommentImage } from "./comment-image-picker";
+import { Video } from "lucide-react";
+import { pickCommentImage, pickCommentVideo } from "./comment-image-picker";
 // helpers
 
 type Props = {
@@ -188,6 +189,22 @@ export function IssueCommentToolbar(props: Props) {
                   </Tooltip>
                 );
               })}
+              {index === Object.keys(toolbarItems).length - 1 && (
+                <Tooltip label={t("web.runtime.comment_toolbar.video")}>
+                  <button
+                    type="button"
+                    onClick={() => pickCommentVideo(editorRef)}
+                    aria-label={t("web.runtime.comment_toolbar.video")}
+                    className={cn(
+                      compact
+                        ? "grid size-6 shrink-0 place-items-center rounded-md p-0 text-icon-secondary outline-none hover:bg-layer-transparent-hover focus-visible:ring-2 focus-visible:ring-accent-strong disabled:text-icon-disabled"
+                        : "grid aspect-square place-items-center rounded-xs p-0.5 text-placeholder hover:bg-layer-1"
+                    )}
+                  >
+                    <Video className="h-3.5 w-3.5" strokeWidth={compact ? 1.5 : 2.5} />
+                  </button>
+                </Tooltip>
+              )}
             </div>
           ))}
         </div>

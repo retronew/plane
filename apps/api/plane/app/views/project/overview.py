@@ -61,6 +61,7 @@ PROJECT_ACTIVITY_FIELDS = (
     "auto_block_state",
     "auto_block_project_status",
     "auto_unblock_project_status",
+    "require_comment_on_state_change",
     "timezone",
 )
 

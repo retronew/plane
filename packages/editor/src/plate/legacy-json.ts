@@ -10,6 +10,7 @@ const nodeNames: Record<string, string> = {
   th: "tableHeader",
   hr: "horizontalRule",
   sandboxImage: "image-component",
+  sandboxVideo: "video-component",
   comparison_mention: "mention-component",
   comparison_callout: "callout-component",
   // Plate's legacy JSON adapter preserves the flat toggle + indent model.

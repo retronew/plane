@@ -5,6 +5,7 @@
  */
 
 import { observer } from "mobx-react";
+import { StateChangeCommentDialog } from "@/components/issues/state-change-comment-dialog";
 
 type TGlobalModalsProps = {
   workspaceSlug: string;
@@ -12,5 +13,5 @@ type TGlobalModalsProps = {
 
 /** Workspace-level modal extension point. Personal settings live in AppProvider. */
 export const GlobalModals = observer(function GlobalModals(_props: TGlobalModalsProps) {
-  return null;
+  return <StateChangeCommentDialog />;
 });

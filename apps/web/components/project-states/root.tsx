@@ -4,15 +4,19 @@
  * See the LICENSE file for details.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ApplyStateTemplate } from "./apply-template";
 import { observer } from "mobx-react";
 import useSWR from "swr";
 // components
+import { Switch } from "@makeplane/propel/components/switch";
+import { setToast } from "@plane/blocks/toast";
 import { EUserPermissionsLevel } from "@plane/constants";
+import { useTranslation } from "@plane/i18n";
 import type { IState, TStateGroups, TStateOperationsCallbacks } from "@plane/types";
 import { EUserProjectRoles } from "@plane/types";
 import { ProjectStateLoader, GroupList } from "@/components/project-states";
+import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
 // hooks
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
@@ -39,7 +43,10 @@ export const ProjectStateRoot = observer(function ProjectStateRoot(props: TProje
   const { getProjectById, updateProject } = useProject();
   const { allowPermissions } = useUserPermissions();
   const workflowStore = useProjectWorkflow(projectId);
+  const { t } = useTranslation();
+  const [updatingCommentRule, setUpdatingCommentRule] = useState(false);
   // derived values
+  const project = getProjectById(projectId);
   const isEditable = allowPermissions(
     [EUserProjectRoles.ADMIN],
     EUserPermissionsLevel.PROJECT,
@@ -81,6 +88,34 @@ export const ProjectStateRoot = observer(function ProjectStateRoot(props: TProje
           onApplied={() => fetchProjectStates(workspaceSlug, projectId)}
         />
       )}
+      <div className="mb-4">
+        <SettingsBoxedControlItem
+          title={t("web.state_change_comment.setting_title")}
+          description={t("web.state_change_comment.setting_description")}
+          control={
+            <Switch
+              size="md"
+              checked={Boolean(project?.require_comment_on_state_change)}
+              disabled={!isEditable || updatingCommentRule}
+              aria-label={t("web.state_change_comment.setting_title")}
+              onCheckedChange={async (checked) => {
+                setUpdatingCommentRule(true);
+                try {
+                  await updateProject(workspaceSlug, projectId, { require_comment_on_state_change: checked });
+                } catch {
+                  setToast({
+                    type: "error",
+                    title: t("error"),
+                    message: t("web.failed_to_perform_this_action"),
+                  });
+                } finally {
+                  setUpdatingCommentRule(false);
+                }
+              }}
+            />
+          }
+        />
+      </div>
       <GroupList
         groupedStates={groupedProjectStates}
         stateOperationsCallbacks={stateOperationsCallbacks}

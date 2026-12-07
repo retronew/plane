@@ -18,6 +18,8 @@ import { createMarkdownInputPlugins } from "./markdown-input";
 import { comparisonMathPlugins } from "./math";
 import { SelectionToolbar } from "./selection-toolbar";
 import { SandboxAssetsProvider, insertSandboxImage, type SandboxImageLabels } from "./image-plugin";
+import { insertSandboxVideo } from "./video-plugin";
+import { isVideoFile } from "./video-transcode";
 import { useEditorAssets } from "./assets";
 import { PlateMentionContext } from "./mentions";
 import { opaquePlugins } from "./opaque";
@@ -37,7 +39,9 @@ import { SlashMenu } from "./slash-menu";
  */
 export function createImageDropHandler(insert: (files: File[]) => void, enabled: () => boolean) {
   return (event: DragEvent<HTMLElement>): boolean => {
-    const files = Array.from(event.dataTransfer?.files ?? []).filter((file) => file.type.startsWith("image/"));
+    const files = Array.from(event.dataTransfer?.files ?? []).filter(
+      (file) => file.type.startsWith("image/") || isVideoFile(file)
+    );
     if (!enabled() || !files.length) return false;
     event.preventDefault();
     insert(files);
@@ -247,16 +251,32 @@ export const PlateEditorWithRef = forwardRef<EditorRefApi, PlateEditorProps>(
                         }
                       }}
                       onPaste={(event) => {
-                        const files = Array.from(event.clipboardData.files).filter((file) =>
-                          file.type.startsWith("image/")
-                        );
-                        if (!readOnly && !isPlateFeatureDisabled(props.disabledExtensions, "image") && files.length) {
+                        const files = Array.from(event.clipboardData.files);
+                        const images = files.filter((file) => file.type.startsWith("image/"));
+                        const videos = props.mode === "lite" ? files.filter((file) => isVideoFile(file)) : [];
+                        if (
+                          !readOnly &&
+                          !isPlateFeatureDisabled(props.disabledExtensions, "image") &&
+                          (images.length || videos.length)
+                        ) {
                           event.preventDefault();
-                          void Promise.all(files.map((file) => insertSandboxImage(editor, assets, file)));
+                          void Promise.all([
+                            ...images.map((file) => insertSandboxImage(editor, assets, file)),
+                            ...videos.map((file) => insertSandboxVideo(editor, assets, file)),
+                          ]);
                         }
                       }}
                       onDrop={createImageDropHandler(
-                        (files) => void Promise.all(files.map((file) => insertSandboxImage(editor, assets, file))),
+                        (files) =>
+                          void Promise.all(
+                            files.map((file) =>
+                              file.type.startsWith("image/")
+                                ? insertSandboxImage(editor, assets, file)
+                                : props.mode === "lite"
+                                  ? insertSandboxVideo(editor, assets, file)
+                                  : Promise.resolve()
+                            )
+                          ),
                         () => !readOnly && !isPlateFeatureDisabled(props.disabledExtensions, "image")
                       )}
                     />

@@ -10,6 +10,7 @@ import type { EditorRefApi, IMarking, TCollaborationUser } from "../types";
 import { slateToLegacyJSON } from "./legacy-json";
 import { comparisonCommandLabels, executeComparisonCommand } from "./plate-kit";
 import { insertSandboxImage } from "./image-plugin";
+import { insertSandboxVideo } from "./video-plugin";
 import type { EditorAssets } from "./assets";
 
 const unsupported = (method: string): never => {
@@ -176,6 +177,31 @@ export function createPlateRef(
               if (target) editor.tf.select(target);
               const file = input.files?.[0];
               if (file) void insertSandboxImage(editor, assets, file);
+            },
+            { once: true }
+          );
+          input.addEventListener("cancel", () => selection?.unref(), { once: true });
+          input.click();
+        }
+        return;
+      }
+      if ((key as string) === "video") {
+        const video = props as { file?: File; pos?: number };
+        const at = point(video.pos);
+        if (at) editor.tf.select(at);
+        if (video.file) void insertSandboxVideo(editor, assets, video.file);
+        else {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = "video/*,.mp4,.mov,.webm,.mkv,.m4v,.ogv,.ogg";
+          const selection = editor.selection ? editor.api.rangeRef(editor.selection) : null;
+          input.addEventListener(
+            "change",
+            () => {
+              const target = selection?.unref();
+              if (target) editor.tf.select(target);
+              const file = input.files?.[0];
+              if (file) void insertSandboxVideo(editor, assets, file);
             },
             { once: true }
           );

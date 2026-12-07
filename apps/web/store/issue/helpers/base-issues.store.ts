@@ -32,6 +32,7 @@ import type {
 import { EIssueServiceType, EIssueLayoutTypes } from "@plane/types";
 // helpers
 import { convertToISODateString } from "@plane/utils";
+import { requestStateChangeComment } from "@/components/issues/state-change-comment-dialog";
 // plane web imports
 // services
 import { issueSync } from "@/lib/sync/issue-sync";
@@ -1011,17 +1012,50 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
       if (!workflowAllowsTransition(workflow, issueBeforeUpdate.state_id, data.state_id, root.user.data?.id))
         throw { workflow: ["WORKFLOW_TRANSITION_NOT_ALLOWED"] };
     }
+    let apiPayload: Partial<TIssue> = data;
+    if (
+      shouldSync &&
+      data.state_id &&
+      issueBeforeUpdate?.state_id &&
+      data.state_id !== issueBeforeUpdate.state_id &&
+      !data.state_change_comment_html
+    ) {
+      const root = this.rootIssueStore.rootStore;
+      const project = root.projectRoot.project.getProjectById(projectId);
+      if (project?.require_comment_on_state_change) {
+        const result = await requestStateChangeComment({
+          workspaceSlug,
+          projectId,
+          issueId,
+          fromStateName: root.state.getStateById(issueBeforeUpdate.state_id)?.name,
+          toStateName: root.state.getStateById(data.state_id)?.name,
+        });
+        if (!result) return;
+        apiPayload = {
+          ...data,
+          state_change_comment_html: result.commentHtml,
+          state_change_comment_json: result.commentJson,
+          state_change_comment_asset_ids: result.assetIds,
+        };
+      }
+    }
+    const {
+      state_change_comment_html: _commentHtml,
+      state_change_comment_json: _commentJson,
+      state_change_comment_asset_ids: _commentAssets,
+      ...issueFields
+    } = apiPayload;
     // A state change also moves the server-kept timestamps; apply them locally, never send them.
     const localData =
-      data.state_id && issueBeforeUpdate && data.state_id !== issueBeforeUpdate.state_id
+      issueFields.state_id && issueBeforeUpdate && issueFields.state_id !== issueBeforeUpdate.state_id
         ? {
-            ...data,
+            ...issueFields,
             ...getStateChangeTimestamps(
               issueBeforeUpdate,
-              this.rootIssueStore.rootStore.state.getStateById(data.state_id)?.group
+              this.rootIssueStore.rootStore.state.getStateById(issueFields.state_id)?.group
             ),
           }
-        : data;
+        : issueFields;
     try {
       // Update the Respective Stores
       this.rootIssueStore.issues.updateIssue(issueId, localData);
@@ -1033,13 +1067,18 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
       // update parent stats optimistically
       this.updateParentStats(issueBeforeUpdate, {
         ...issueBeforeUpdate,
-        ...data,
+        ...issueFields,
       } as TIssue);
 
       // call API to update the issue
-      const savedIssue = await this.issueService.patchIssue(workspaceSlug, projectId, issueId, data);
+      const savedIssue = await this.issueService.patchIssue(workspaceSlug, projectId, issueId, apiPayload);
       // Reconcile server defaults and workflow side effects after the optimistic update.
       if (savedIssue) this.rootIssueStore.issues.updateIssue(issueId, savedIssue);
+      if (apiPayload.state_change_comment_html) {
+        void this.rootIssueStore.issueDetail.activity
+          .fetchActivity(workspaceSlug, projectId, issueId)
+          .catch(() => undefined);
+      }
 
       // call fetch Parent Stats
       this.fetchParentStats(workspaceSlug, projectId);

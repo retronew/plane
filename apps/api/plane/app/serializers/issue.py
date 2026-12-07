@@ -113,6 +113,13 @@ class IssueCreateSerializer(WorkflowIssueWriteMixin, BaseSerializer):
         write_only=True,
         required=False,
     )
+    state_change_comment_html = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    state_change_comment_json = serializers.JSONField(write_only=True, required=False, allow_null=True)
+    state_change_comment_asset_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        write_only=True,
+        required=False,
+    )
     project_id = serializers.UUIDField(source="project.id", read_only=True)
     workspace_id = serializers.UUIDField(source="workspace.id", read_only=True)
 

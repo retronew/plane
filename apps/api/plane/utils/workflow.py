@@ -409,8 +409,12 @@ class WorkflowIssueWriteMixin(WorkflowIssueTypeMixin):
 
     def save(self, **kwargs):
         project_id = self.context["project_id"]
-        actor = getattr(self.context.get("request"), "user", None) or get_current_user()
+        request = self.context.get("request")
+        actor = getattr(request, "user", None) or get_current_user()
         attrs = self.validated_data
+        comment_html = attrs.pop("state_change_comment_html", None)
+        comment_json = attrs.pop("state_change_comment_json", None)
+        comment_asset_ids = attrs.pop("state_change_comment_asset_ids", None) or []
         if self.instance:
             self.instance = Issue.objects.get(pk=self.instance.pk)
         prepared = prepare_workflow_write(
@@ -420,17 +424,35 @@ class WorkflowIssueWriteMixin(WorkflowIssueTypeMixin):
             prepare_workflow_write(project_id, child, actor=actor) for child in attrs.get("template_children", [])
         ]
         with transaction.atomic():
-            Project.objects.select_for_update().get(pk=project_id)
+            project = Project.objects.select_for_update().get(pk=project_id)
             if self.instance:
                 self.instance = Issue.objects.select_for_update().get(pk=self.instance.pk)
             self.verify_locked_write(self.instance)
             verify_workflow_write(prepared, self.instance, actor=actor)
+
+            # Enforce mandatory comment on state change when enabled on the project.
+            state_changed = (
+                self.instance is not None
+                and "state" in attrs
+                and attrs["state"] is not None
+                and attrs["state"].pk != self.instance.state_id
+            )
+            sanitized_comment_html = None
+            if state_changed and project.require_comment_on_state_change:
+                from plane.utils.content_validator import is_comment_html_empty, validate_html_content
+
+                is_valid, err_msg, clean_html = validate_html_content(comment_html or "")
+                if not is_valid:
+                    raise ValidationError({"state_change_comment_html": err_msg or "Invalid comment HTML"})
+                if is_comment_html_empty(clean_html or ""):
+                    raise ValidationError({"state_change_comment_html": "STATE_CHANGE_COMMENT_REQUIRED"})
+                sanitized_comment_html = clean_html
+
             from plane.services.custom_properties import issue_property_values
 
             attrs["custom_properties"] = issue_property_values(project_id, attrs, self.instance)
             from plane.services.hierarchy import hierarchy_error, hierarchy_level
 
-            project = Project.objects.get(pk=project_id)
             for child in self._workflow_children_prepared:
                 verify_workflow_write(child, actor=actor)
                 if (
@@ -442,8 +464,85 @@ class WorkflowIssueWriteMixin(WorkflowIssueTypeMixin):
                 child["attrs"]["custom_properties"] = issue_property_values(project_id, child["attrs"])
             issue = super().save(**kwargs)
             finish_workflow_write(prepared, issue, actor)
+            if sanitized_comment_html:
+                self._create_state_change_comment(
+                    project=project,
+                    issue=issue,
+                    actor=actor,
+                    request=request,
+                    comment_html=sanitized_comment_html,
+                    comment_json=comment_json,
+                    asset_ids=comment_asset_ids,
+                )
             self.finish_locked_write(issue)
             return issue
+
+    @staticmethod
+    def _create_state_change_comment(project, issue, actor, request, comment_html, comment_json, asset_ids):
+        import json as _json
+
+        from django.core.serializers.json import DjangoJSONEncoder
+        from django.utils import timezone
+
+        from plane.bgtasks.issue_activities_task import issue_activity
+        from plane.bgtasks.webhook_task import model_activity
+        from plane.db.models import FileAsset, IssueComment
+        from plane.utils.host import base_host
+
+        comment = IssueComment.objects.create(
+            project=project,
+            workspace_id=project.workspace_id,
+            issue=issue,
+            actor=actor,
+            comment_html=comment_html,
+            comment_json=comment_json or {},
+            created_by=actor,
+            updated_by=actor,
+        )
+        if asset_ids:
+            FileAsset.objects.filter(
+                pk__in=asset_ids,
+                workspace_id=project.workspace_id,
+                entity_type=FileAsset.EntityTypeContext.COMMENT_DESCRIPTION,
+            ).update(comment_id=comment.id, is_uploaded=True)
+
+        if actor is not None:
+            payload = {
+                "id": str(comment.id),
+                "comment_html": comment.comment_html,
+                "comment_json": comment.comment_json,
+                "access": comment.access,
+                "actor": str(actor.id),
+                "issue": str(issue.id),
+                "project": str(project.id),
+                "workspace": str(project.workspace_id),
+            }
+            origin = base_host(request=request, is_app=True) if request is not None else ""
+            slug = project.workspace.slug
+
+            def _emit():
+                issue_activity.delay(
+                    type="comment.activity.created",
+                    requested_data=_json.dumps(payload, cls=DjangoJSONEncoder),
+                    actor_id=str(actor.id),
+                    issue_id=str(issue.id),
+                    project_id=str(project.id),
+                    current_instance=None,
+                    epoch=int(timezone.now().timestamp()),
+                    notification=True,
+                    origin=origin,
+                )
+                model_activity.delay(
+                    model_name="issue_comment",
+                    model_id=str(comment.id),
+                    requested_data=payload,
+                    current_instance=None,
+                    actor_id=actor.id,
+                    slug=slug,
+                    origin=origin,
+                )
+
+            transaction.on_commit(_emit)
 
 
 class WorkflowIntakeWriteMixin:

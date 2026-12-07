@@ -1859,7 +1859,8 @@
         "to-do-list": "To-do list",
         "quote": "Quote",
         "code": "Code",
-        "image": "Image"
+        "image": "Image",
+        "video": "Video"
       },
       "matching_intake_items": "{count, plural, one {# Intake work item matches} other {# Intake work items match}} the applied filters.",
       "matching_projects": "{matched} of {total} projects match the applied filters.",
@@ -2706,6 +2707,20 @@
       "WORKFLOW_VERSION_REQUIRED": "Refresh to load the latest workflow version before saving.",
       "WORKFLOW_CREDENTIAL_KEY_UNAVAILABLE": "Credential encryption is not configured on the server.",
       "WORKFLOW_CREDENTIAL_DECRYPTION_FAILED": "The server could not read this credential."
+    },
+    "state_change_comment": {
+      "setting_title": "Require comment on state change",
+      "setting_description": "When enabled, members must enter a comment before changing a work item's state.",
+      "dialog_title": "Add a comment to change state",
+      "dialog_description": "This project requires a comment whenever a work item's state is changed.",
+      "placeholder": "Write a comment explaining this state change...",
+      "submit": "Comment & update state"
+    },
+    "comment_video": {
+      "transcoding": "Converting video ({progress}%)...",
+      "uploading": "Uploading video...",
+      "loading": "Loading video...",
+      "video_preview": "Video preview"
     }
   }
 }

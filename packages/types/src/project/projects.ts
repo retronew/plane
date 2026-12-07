@@ -74,6 +74,8 @@ export interface IProject extends IPartialProject {
   estimate?: string | null;
   /** State groups (backlog, unstarted, ...) that do not accept new work items. */
   disabled_state_groups?: TStateGroups[];
+  /** When enabled, changing a work item's state requires a non-empty comment. */
+  require_comment_on_state_change?: boolean;
   anchor?: string | null;
   is_favorite?: boolean;
   members?: string[];

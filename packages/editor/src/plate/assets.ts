@@ -55,6 +55,30 @@ export function createEditorAssets(fileHandler: TFileHandler) {
         notify();
       }
     },
+    uploadVideo: async (blockId: string, file: File) => {
+      if (!file.type.startsWith("video/") || file.size > fileHandler.validation.maxFileSize)
+        throw new Error("Invalid video upload");
+      uploads++;
+      notify();
+      try {
+        const id = await fileHandler.upload(blockId, file);
+        await load(id);
+        return id;
+      } finally {
+        uploads--;
+        notify();
+      }
+    },
+    trackUpload: async <T>(fn: () => Promise<T>): Promise<T> => {
+      uploads++;
+      notify();
+      try {
+        return await fn();
+      } finally {
+        uploads--;
+        notify();
+      }
+    },
     isUploading: () => uploads > 0,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

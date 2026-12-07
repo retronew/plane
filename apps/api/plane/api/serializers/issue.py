@@ -69,6 +69,13 @@ class IssueSerializer(WorkflowIssueWriteMixin, BaseSerializer):
     type_id = serializers.PrimaryKeyRelatedField(
         source="type", queryset=IssueType.objects.all(), required=False, allow_null=True
     )
+    state_change_comment_html = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    state_change_comment_json = serializers.JSONField(write_only=True, required=False, allow_null=True)
+    state_change_comment_asset_ids = serializers.ListField(
+        child=serializers.UUIDField(),
+        write_only=True,
+        required=False,
+    )
 
     class Meta:
         model = Issue

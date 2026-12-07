@@ -13,6 +13,12 @@ import {
   SandboxImageStaticElement,
 } from "./image-plugin";
 import {
+  BaseSandboxVideoPlugin,
+  SandboxVideoPlugin,
+  SandboxVideoElement,
+  SandboxVideoStaticElement,
+} from "./video-plugin";
+import {
   BaseComparisonMentionPlugin,
   ComparisonMentionPlugin,
   ComparisonMention,
@@ -292,6 +298,7 @@ const blockTypes = ["p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "togg
 export const comparisonBasePlugins: SlatePlugins = [
   MarkdownPlugin.configure({ options: { remarkPlugins: [remarkMath] } }),
   BaseSandboxImagePlugin,
+  BaseSandboxVideoPlugin,
   BaseComparisonMentionPlugin,
   BaseComparisonCalloutPlugin,
   BaseParagraphPlugin,
@@ -320,6 +327,7 @@ export const comparisonBasePlugins: SlatePlugins = [
 ];
 export const comparisonComponents = {
   [BaseSandboxImagePlugin.key]: SandboxImageStaticElement,
+  [BaseSandboxVideoPlugin.key]: SandboxVideoStaticElement,
   [BaseComparisonMentionPlugin.key]: ComparisonMentionStatic,
   [BaseComparisonCalloutPlugin.key]: ComparisonCallout,
   p: StaticParagraph,
@@ -350,6 +358,7 @@ export const comparisonEditableComponents = {
   ...comparisonComponents,
   toggle: ComparisonToggle,
   [BaseSandboxImagePlugin.key]: SandboxImageElement,
+  [BaseSandboxVideoPlugin.key]: SandboxVideoElement,
   [BaseComparisonMentionPlugin.key]: ComparisonMention,
   p: EditableParagraph,
   a: EditableLink,
@@ -362,17 +371,19 @@ const lowlight = createLowlight(common);
 export const comparisonPlugins = comparisonBasePlugins.map((plugin) =>
   plugin.key === BaseSandboxImagePlugin.key
     ? SandboxImagePlugin
-    : plugin.key === BaseComparisonMentionPlugin.key
-      ? ComparisonMentionPlugin
-      : plugin.key === BaseComparisonCalloutPlugin.key
-        ? ComparisonCalloutPlugin
-        : plugin.key === BaseTablePlugin.key
-          ? TablePlugin
-          : plugin.key === BaseCodeBlockPlugin.key
-            ? CodeBlockPlugin.configure({ options: { lowlight } })
-            : plugin.key === BaseTogglePlugin.key
-              ? TogglePlugin
-              : toPlatePlugin(plugin)
+    : plugin.key === BaseSandboxVideoPlugin.key
+      ? SandboxVideoPlugin
+      : plugin.key === BaseComparisonMentionPlugin.key
+        ? ComparisonMentionPlugin
+        : plugin.key === BaseComparisonCalloutPlugin.key
+          ? ComparisonCalloutPlugin
+          : plugin.key === BaseTablePlugin.key
+            ? TablePlugin
+            : plugin.key === BaseCodeBlockPlugin.key
+              ? CodeBlockPlugin.configure({ options: { lowlight } })
+              : plugin.key === BaseTogglePlugin.key
+                ? TogglePlugin
+                : toPlatePlugin(plugin)
 );
 
 export const comparisonCommandLabels = {

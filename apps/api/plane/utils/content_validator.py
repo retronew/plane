@@ -75,6 +75,7 @@ CUSTOM_TAGS = {
     "label",
     "input",
     "image-component",
+    "video-component",
 }
 ALLOWED_TAGS = nh3.ALLOWED_TAGS | CUSTOM_TAGS
 
@@ -121,6 +122,17 @@ ATTRIBUTES = {
         "aspectratio",
         "src",
         "alignment",
+        "status",
+    },
+    "video-component": {
+        "id",
+        "width",
+        "height",
+        "aspectRatio",
+        "aspectratio",
+        "src",
+        "alignment",
+        "name",
         "status",
     },
     "img": {
@@ -241,6 +253,20 @@ def validate_html_content(html_content: str):
     except Exception as e:
         log_exception(e)
         return False, "Failed to sanitize HTML", None
+
+
+def is_comment_html_empty(html_content: str) -> bool:
+    """Return True when sanitized comment HTML has no visible text or media/mention nodes."""
+    if not html_content or not html_content.strip():
+        return True
+    from django.utils.html import strip_tags
+
+    if strip_tags(html_content).strip():
+        return False
+    lower = html_content.lower()
+    return not any(
+        token in lower for token in ("<img", "<image-component", "<video-component", "<mention-component")
+    )
 
 
 def has_alphanumeric(value):
