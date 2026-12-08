@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from django.core import signing
+from django.db.models import Q
 from django.utils import timezone
 
 from plane.db.models import Issue, IssueActivity, ProjectIssueType, State
@@ -54,6 +55,9 @@ def preview_migration(project, data):
         if not workflow:
             workflow_error("WORKFLOW_INVALID_WORKFLOW")
     binding = None
+    removed_transition_count = 0
+    cleared_reject_state_count = 0
+    cleared_initial_state = False
     disabling = operation == "enable" and data.get("enabled", project.workflow_enabled) is False
     if operation == "enable" and workflow is not None and data.get("is_active", workflow.is_active) is False:
         disabling = True
@@ -91,16 +95,22 @@ def preview_migration(project, data):
             target_states = State.objects.filter(project=project, is_triage=False, pk__in=ids)
             if not ids or set(map(str, target_states.values_list("id", flat=True))) != ids:
                 workflow_error("WORKFLOW_INVALID_STATE")
-            if workflow.initial_state_id and str(workflow.initial_state_id) not in ids:
-                workflow_error("WORKFLOW_STATE_IN_USE")
-            if (
-                WorkflowTransition.objects.filter(workflow=workflow).exclude(source_id__in=ids).exists()
-                or WorkflowTransition.objects.filter(workflow=workflow).exclude(destination_id__in=ids).exists()
-                or WorkflowTransition.objects.filter(workflow=workflow, reject_state__isnull=False)
+            removed_transition_count = (
+                WorkflowTransition.objects.filter(workflow=workflow)
+                .filter(~Q(source_id__in=ids) | ~Q(destination_id__in=ids))
+                .count()
+            )
+            cleared_reject_state_count = (
+                WorkflowTransition.objects.filter(
+                    workflow=workflow,
+                    source_id__in=ids,
+                    destination_id__in=ids,
+                    reject_state__isnull=False,
+                )
                 .exclude(reject_state_id__in=ids)
-                .exists()
-            ):
-                workflow_error("WORKFLOW_STATE_IN_USE")
+                .count()
+            )
+            cleared_initial_state = bool(workflow.initial_state_id and str(workflow.initial_state_id) not in ids)
             if not target_states.exclude(id__in=workflow.restricted_creation_states.values("id")).exists():
                 workflow_error("WORKFLOW_NO_CREATION_STATE")
             target_workflow = workflow
@@ -152,7 +162,18 @@ def preview_migration(project, data):
     payload = {k: v for k, v in data.items() if k != "token"}
     fingerprint = hashlib.sha256(
         json.dumps(
-            {"policy": project.workflow_version, "input": payload, "issues": rows}, sort_keys=True, default=str
+            {
+                "policy": project.workflow_version,
+                "input": payload,
+                "issues": rows,
+                "cleanup": {
+                    "removed_transition_count": removed_transition_count,
+                    "cleared_reject_state_count": cleared_reject_state_count,
+                    "cleared_initial_state": cleared_initial_state,
+                },
+            },
+            sort_keys=True,
+            default=str,
         ).encode()
     ).hexdigest()
     result = {
@@ -163,6 +184,9 @@ def preview_migration(project, data):
         ],
         "required_state_ids": required,
         "invalidated_approval_count": count,
+        "removed_transition_count": removed_transition_count,
+        "cleared_reject_state_count": cleared_reject_state_count,
+        "cleared_initial_state": cleared_initial_state,
         "state_mapping": mapping,
         "warnings": ["WORKFLOW_ADMIN_MIGRATION_SKIPS_SCRIPTS"],
     }
@@ -201,6 +225,24 @@ def apply_migration(project, data, actor):
         DraftIssue.objects.filter(project=project, type_id=binding.issue_type_id).update(type=None)
         binding.delete(soft=False)
     elif operation == "states":
+        ids = set(map(str, data["state_ids"]))
+        WorkflowTransition.objects.filter(workflow=workflow).filter(
+            ~Q(source_id__in=ids) | ~Q(destination_id__in=ids)
+        ).delete(soft=False)
+        WorkflowTransition.objects.filter(
+            workflow=workflow,
+            source_id__in=ids,
+            destination_id__in=ids,
+            reject_state__isnull=False,
+        ).exclude(reject_state_id__in=ids).update(reject_state=None)
+        if workflow.initial_state_id and str(workflow.initial_state_id) not in ids:
+            workflow.initial_state = None
+            workflow.save(update_fields=["initial_state", "updated_at"])
+        removed_restricted = list(
+            workflow.restricted_creation_states.exclude(pk__in=ids).values_list("pk", flat=True)
+        )
+        if removed_restricted:
+            workflow.restricted_creation_states.remove(*removed_restricted)
         workflow.states.set(data["state_ids"])
     elif operation == "delete":
         ProjectIssueType.objects.filter(workflow=workflow).update(workflow=None)
@@ -244,6 +286,18 @@ def apply_migration(project, data, actor):
         workflow,
         "migration",
         before={"operation": operation},
-        after={"affected_count": len(rows), "state_mapping": preview["state_mapping"]},
+        after={
+            "affected_count": len(rows),
+            "state_mapping": preview["state_mapping"],
+            **(
+                {
+                    "removed_transition_count": preview["removed_transition_count"],
+                    "cleared_reject_state_count": preview["cleared_reject_state_count"],
+                    "cleared_initial_state": preview["cleared_initial_state"],
+                }
+                if operation == "states"
+                else {}
+            ),
+        },
     )
     return preview, workflow if workflow and operation != "delete" else None

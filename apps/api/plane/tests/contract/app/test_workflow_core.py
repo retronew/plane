@@ -467,3 +467,74 @@ def test_issue_project_fields_cannot_move_pending_work_item(request, core, publi
     assert core.issue.type_id == core.bug.pk
     assert core.issue.state_id == core.todo.pk
     assert approval.status == "pending"
+
+
+def test_states_migration_auto_clears_transitions_reject_state_and_initial_state(session_client, core):
+    in_progress = State.objects.create(
+        project=core.project, name="In Progress", group="started", sequence=1500, color="#f59e0b"
+    )
+    core.custom.states.set([core.backlog, core.todo, in_progress, core.done])
+    core.custom.initial_state = core.backlog
+    core.custom.save()
+    core.custom.restricted_creation_states.add(core.backlog)
+
+    # Rule referencing removed state as source -> should be deleted
+    rule_from_backlog = WorkflowTransition.objects.create(
+        project=core.project,
+        workflow=core.custom,
+        source=core.backlog,
+        destination=core.todo,
+        kind="transition",
+    )
+    # Rule referencing removed state as destination -> should be deleted
+    rule_to_backlog = WorkflowTransition.objects.create(
+        project=core.project,
+        workflow=core.custom,
+        source=in_progress,
+        destination=core.backlog,
+        kind="transition",
+    )
+    # Approval rule between kept states whose reject_state is removed -> should stay with reject_state=None
+    rule_reject_backlog = WorkflowTransition.objects.create(
+        project=core.project,
+        workflow=core.custom,
+        source=core.todo,
+        destination=core.done,
+        kind="approval",
+        reject_state=core.backlog,
+        approver_mode="all",
+    )
+    # Unrelated rule between kept states -> should remain intact
+    rule_kept = WorkflowTransition.objects.create(
+        project=core.project,
+        workflow=core.custom,
+        source=core.todo,
+        destination=in_progress,
+        kind="transition",
+    )
+
+    payload = {
+        "operation": "states",
+        "workflow_id": str(core.custom.pk),
+        "state_ids": [str(core.todo.pk), str(in_progress.pk), str(core.done.pk)],
+    }
+    preview = session_client.post(core.base + "workflows/preview/", payload, format="json")
+    assert preview.status_code == 200, preview.data
+    assert preview.data["removed_transition_count"] == 2
+    assert preview.data["cleared_reject_state_count"] == 1
+    assert preview.data["cleared_initial_state"] is True
+
+    applied = session_client.post(
+        core.base + "workflows/apply/", {**payload, "token": preview.data["token"]}, format="json"
+    )
+    assert applied.status_code == 200, applied.data
+
+    core.custom.refresh_from_db()
+    assert core.custom.initial_state_id is None
+    assert set(core.custom.states.values_list("pk", flat=True)) == {core.todo.pk, in_progress.pk, core.done.pk}
+    assert not core.custom.restricted_creation_states.filter(pk=core.backlog.pk).exists()
+    assert not WorkflowTransition.objects.filter(pk=rule_from_backlog.pk).exists()
+    assert not WorkflowTransition.objects.filter(pk=rule_to_backlog.pk).exists()
+    rule_reject_backlog.refresh_from_db()
+    assert rule_reject_backlog.reject_state_id is None
+    assert WorkflowTransition.objects.filter(pk=rule_kept.pk).exists()

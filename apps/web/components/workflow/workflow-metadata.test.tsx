@@ -22,9 +22,6 @@ vi.mock("@/hooks/store/use-project-state", () => ({
     getStateById: (id: string) => mocks.projectStates.find((s) => s.id === id),
   }),
 }));
-vi.mock("@makeplane/propel/components/tooltip", () => ({
-  Tooltip: ({ children }: { children?: ReactNode }) => <>{children}</>,
-}));
 vi.mock("@makeplane/propel/components/dialog", () => {
   const Part = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
@@ -98,7 +95,7 @@ it("recovers after a save fails and allows a retry", async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-it("disables unchecking states referenced by workflow rules or initial state while allowing unused states to be removed", async () => {
+it("allows unchecking states referenced by workflow rules or initial state and triggers preview", async () => {
   mocks.projectStates = [
     { id: "s1", name: "NEW", group: "backlog", sequence: 1 },
     { id: "s2", name: "OPEN", group: "unstarted", sequence: 2 },
@@ -140,17 +137,18 @@ it("disables unchecking states referenced by workflow rules or initial state whi
     />
   );
 
-  expect((screen.getByLabelText("NEW") as HTMLInputElement).disabled).toBe(true);
-  expect((screen.getByLabelText("OPEN") as HTMLInputElement).disabled).toBe(true);
-  expect((screen.getByLabelText("REJECTED") as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText("NEW") as HTMLInputElement).disabled).toBe(false);
+  expect((screen.getByLabelText("OPEN") as HTMLInputElement).disabled).toBe(false);
+  expect((screen.getByLabelText("REJECTED") as HTMLInputElement).disabled).toBe(false);
   expect((screen.getByLabelText("UNUSED") as HTMLInputElement).disabled).toBe(false);
 
-  fireEvent.click(screen.getByLabelText("UNUSED"));
+  fireEvent.click(screen.getByLabelText("NEW"));
+  fireEvent.click(screen.getByLabelText("REJECTED"));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "save" })));
 
   expect(onPreview).toHaveBeenCalledWith({
     operation: "states",
     workflow_id: "custom-flow",
-    state_ids: ["s1", "s2", "s3"],
+    state_ids: ["s2", "s4"],
   });
 });

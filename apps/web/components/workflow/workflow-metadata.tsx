@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@makeplane/propel/components/button";
 import { InputField } from "@makeplane/propel/components/input-field";
-import { Tooltip } from "@makeplane/propel/components/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -45,13 +44,6 @@ export function WorkflowMetadata({
     [states, setStates] = useState(() => workflow?.states.map((state) => state.id) ?? []),
     [busy, setBusy] = useState(false);
   const statesSet = new Set(states);
-  const inUseStateIds = new Set<string>();
-  if (workflow?.initial_state_id) inUseStateIds.add(workflow.initial_state_id);
-  for (const rule of workflow?.transitions ?? []) {
-    inUseStateIds.add(rule.source_id);
-    inUseStateIds.add(rule.destination_id);
-    if (rule.reject_state_id) inUseStateIds.add(rule.reject_state_id);
-  }
   // A conditionally mounted, initially open Base UI root skips its enter transition.
   const [mounted, setMounted] = useState(false);
   const active = useRef(false);
@@ -154,36 +146,20 @@ export function WorkflowMetadata({
               {!workflow?.is_default && workflow?.id !== "default" && (
                 <fieldset disabled={busy} className="space-y-2">
                   <legend className="mb-2 text-body-xs-medium">{t("web.workflow_ui.columns.states")}</legend>
-                  {allStates.map((state) => {
-                    const checked = statesSet.has(state.id);
-                    const locked = checked && inUseStateIds.has(state.id);
-                    const row = (
-                      <label
-                        key={state.id}
-                        className={`flex items-center gap-2 text-body-xs-regular ${locked ? "cursor-not-allowed text-tertiary" : ""}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={locked}
-                          onChange={(event) => {
-                            if (locked) return;
-                            setStates((ids) =>
-                              event.target.checked ? [...ids, state.id] : ids.filter((id) => id !== state.id)
-                            );
-                          }}
-                        />
-                        {state.name}
-                      </label>
-                    );
-                    return locked ? (
-                      <Tooltip key={state.id} label={t("web.workflow_errors.WORKFLOW_STATE_IN_USE")}>
-                        {row}
-                      </Tooltip>
-                    ) : (
-                      row
-                    );
-                  })}
+                  {allStates.map((state) => (
+                    <label key={state.id} className="flex items-center gap-2 text-body-xs-regular">
+                      <input
+                        type="checkbox"
+                        checked={statesSet.has(state.id)}
+                        onChange={(event) =>
+                          setStates((ids) =>
+                            event.target.checked ? [...ids, state.id] : ids.filter((id) => id !== state.id)
+                          )
+                        }
+                      />
+                      {state.name}
+                    </label>
+                  ))}
                 </fieldset>
               )}
             </div>

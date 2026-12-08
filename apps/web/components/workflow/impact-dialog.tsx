@@ -116,6 +116,15 @@ export function WorkflowImpactDialog({
             <div className="space-y-4 text-body-xs-regular text-primary">
               <p>{t("web.workflow_ui.impact_count", { count: preview.affected_count })}</p>
               <p>{t("web.workflow_ui.impact_approvals", { count: preview.invalidated_approval_count })}</p>
+              {!!preview.removed_transition_count && (
+                <p>{t("web.workflow_ui.impact_removed_transitions", { count: preview.removed_transition_count })}</p>
+              )}
+              {!!preview.cleared_reject_state_count && (
+                <p>
+                  {t("web.workflow_ui.impact_cleared_reject_states", { count: preview.cleared_reject_state_count })}
+                </p>
+              )}
+              {preview.cleared_initial_state && <p>{t("web.workflow_ui.impact_cleared_initial_state")}</p>}
               <p className="text-secondary">{t("web.workflow_ui.migration_hint")}</p>
               {preview.examples.map((example) => (
                 <p key={example.id} className="truncate text-secondary">

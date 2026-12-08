@@ -120,6 +120,9 @@ export type TWorkflowImpact = {
   examples: { id: string; name: string; state_id: string; type_id: string | null }[];
   required_state_ids: string[];
   invalidated_approval_count: number;
+  removed_transition_count?: number;
+  cleared_reject_state_count?: number;
+  cleared_initial_state?: boolean;
   warnings: string[];
   state_mapping: Record<string, string>;
 };

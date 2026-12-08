@@ -140,3 +140,25 @@ it("suppresses errors from a preview after the dialog closes", async () => {
   await act(async () => fail(new Error("late failure")));
   expect(state.toast).not.toHaveBeenCalled();
 });
+
+it("renders rule and initial state cleanup counts when removing in-use workflow states", () => {
+  render(
+    <WorkflowImpactDialog
+      workspaceSlug="w"
+      projectId="p"
+      request={{ operation: "states", workflow_id: "flow", state_ids: ["target"] }}
+      impact={{
+        ...impact,
+        required_state_ids: [],
+        removed_transition_count: 2,
+        cleared_reject_state_count: 1,
+        cleared_initial_state: true,
+      }}
+      onClose={vi.fn()}
+      onApplied={state.onApplied}
+    />
+  );
+  expect(screen.getByText("web.workflow_ui.impact_removed_transitions")).toBeTruthy();
+  expect(screen.getByText("web.workflow_ui.impact_cleared_reject_states")).toBeTruthy();
+  expect(screen.getByText("web.workflow_ui.impact_cleared_initial_state")).toBeTruthy();
+});
